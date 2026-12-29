@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Adventures of Kitty K — v2.4</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0b0f14; font-family:'Segoe UI',system-ui,sans-serif; touch-action:none; user-select:none; }
+  #game { display:block; width:100%; height:100%; }
+  #hud { position:fixed; top:8px; left:8px; right:8px; pointer-events:none; z-index:5; color:#e8e0d0; }
+  .bar { height:16px; border-radius:8px; background:#0009; border:1px solid #fff3; overflow:hidden; margin-bottom:5px; max-width:240px; pointer-events:auto; }
+  .bar>div { height:100%; transition:width .25s; }
+  #hpFill { background:linear-gradient(90deg,#e0567a,#ff8aa8); width:100%; }
+  #mpFill { background:linear-gradient(90deg,#5a7fe0,#8ab4ff); width:100%; }
+  #xpFill { background:linear-gradient(90deg,#c9a227,#ffd97a); width:0%; }
+  .barlabel { font-size:11px; opacity:.9; margin-bottom:1px; font-weight:600; text-shadow:0 1px 3px #000; }
+  #topright { position:fixed; top:8px; right:8px; text-align:right; z-index:5; color:#e8e0d0; pointer-events:none; font-size:13px; text-shadow:0 1px 3px #000; }
+  #arealabel { font-size:16px; font-weight:800; color:#ffd97a; }
+  #prompt { position:fixed; bottom:130px; left:50%; transform:translateX(-50%); background:#000b; color:#ffe9b0; padding:8px 16px; border-radius:16px; font-size:14px; z-index:5; display:none; pointer-events:none; border:1px solid #ffd97a66; }
+  #controls { position:fixed; bottom:14px; left:0; right:0; z-index:6; display:flex; justify-content:space-between; align-items:flex-end; padding:0 14px; pointer-events:none; }
+  .cbtn { pointer-events:auto; width:64px; height:64px; border-radius:50%; border:2px solid #ffd97a99; background:linear-gradient(180deg,#2a3850,#1a2330); color:#ffe9b0; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; line-height:1.15; box-shadow:0 3px 10px #0007; }
+  .cbtn:active { background:#4a5c78; transform:scale(.94); }
+  #rightbtns { display:grid; grid-template-columns:repeat(2,68px); gap:9px; pointer-events:auto; }
+  #joybase { pointer-events:auto; width:120px; height:120px; border-radius:50%; background:#ffffff14; border:2px solid #ffffff30; position:relative; }
+  #joyknob { position:absolute; width:50px; height:50px; border-radius:50%; background:linear-gradient(180deg,#ffe9b0,#c9a227); left:35px; top:35px; box-shadow:0 2px 8px #0008; }
+  #uibtns { position:fixed; top:70px; right:8px; z-index:6; display:flex; flex-direction:column; gap:7px; }
+  .ubtn { width:54px; height:54px; border-radius:14px; border:1px solid #ffd97a77; background:linear-gradient(180deg,#2a3850,#1a2330); color:#ffe9b0; font-size:10px; font-weight:700; box-shadow:0 2px 8px #0006; }
+  .ubtn .big { font-size:19px; display:block; }
+  .ubtn:active { background:#4a5c78; transform:scale(.94); }
+  .ubtn.pulse { animation:pulseGlow 1.1s ease-in-out 6; border-color:#ffd97a; }
+  @keyframes pulseGlow { 0%,100%{ box-shadow:0 0 4px 1px #ffd97a55; } 50%{ box-shadow:0 0 16px 6px #ffd97acc; transform:scale(1.07); } }
+  .panel { position:fixed; inset:5%; background:linear-gradient(180deg,#182030f8,#10161ff8); border:2px solid #c9a22799; border-radius:18px; z-index:10; color:#e8e0d0; padding:16px; overflow-y:auto; display:none; font-size:14px; box-shadow:0 8px 40px #000c; }
+  .panel h2 { color:#ffd97a; font-size:18px; margin-bottom:10px; }
+  .panel .close { position:absolute; top:10px; right:12px; background:#2a3850; border:none; border-radius:10px; color:#ff8aa8; font-size:18px; font-weight:700; width:38px; height:38px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:9px 4px; border-bottom:1px solid #ffffff14; gap:8px; }
+  .abtn { background:linear-gradient(180deg,#3a4c68,#2c3a4e); border:1px solid #ffd97a77; color:#ffe9b0; border-radius:12px; padding:9px 14px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .abtn:active { transform:scale(.95); }
+  .abtn:disabled { opacity:.4; }
+  .small { font-size:12px; opacity:.8; }
+  #mapgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:8px; }
+  .mapcell { background:linear-gradient(180deg,#243448,#1a2636); border:1px solid #ffd97a55; border-radius:12px; padding:14px 6px; text-align:center; font-size:12px; color:#ffe9b0; min-height:70px; display:flex; flex-direction:column; justify-content:center; font-weight:600; }
+  .mapcell.undiscovered { opacity:.35; }
+  .mapcell.home { border-color:#8ab4ff; }
+  #toasts { position:fixed; top:18%; left:50%; transform:translateX(-50%); z-index:20; pointer-events:none; text-align:center; width:90%; }
+  .toast { display:inline-block; background:#000c; color:#ffe9b0; border:1px solid #ffd97a88; border-radius:14px; padding:9px 18px; margin-bottom:6px; font-size:14px; animation:fadeout 3s forwards; }
+  @keyframes fadeout { 0%{opacity:0; transform:translateY(8px);} 8%{opacity:1; transform:translateY(0);} 82%{opacity:1;} 100%{opacity:0;} }
+  .verchip { display:inline-block; background:#c9a22733; border:1px solid #c9a22788; border-radius:8px; padding:1px 8px; font-size:11px; color:#ffd97a; margin-top:2px; }
+  /* ------- tooltip ------- */
+  #tooltip { position:fixed; z-index:40; display:none; max-width:240px; background:linear-gradient(180deg,#2a3850f5,#1a2330f5); border:1px solid #ffd97a; color:#ffe9b0; font-size:12px; padding:8px 12px; border-radius:12px; pointer-events:none; box-shadow:0 4px 16px #000c; line-height:1.4; }
+  /* ------- first-time tutorial overlay ------- */
+  #tutorial { position:fixed; inset:0; z-index:30; display:none; background:rgba(5,8,14,.62); }
+  #tutRing { position:absolute; border:3px solid #ffd97a; border-radius:20px; box-shadow:0 0 0 4px #ffd97a33, 0 0 22px 6px #ffd97a88; animation:ringPulse 1.1s ease-in-out infinite; pointer-events:none; }
+  @keyframes ringPulse { 0%,100%{ box-shadow:0 0 0 4px #ffd97a33,0 0 18px 5px #ffd97a77; } 50%{ box-shadow:0 0 0 8px #ffd97a22,0 0 30px 10px #ffd97aaa; } }
+  #tutBubble { position:absolute; max-width:290px; background:linear-gradient(180deg,#232f45,#161e2c); border:2px solid #ffd97a; border-radius:16px; padding:14px 16px; color:#ffe9b0; font-size:14px; box-shadow:0 8px 30px #000c; }
+  #tutBubble h3 { color:#ffd97a; font-size:16px; margin-bottom:6px; }
+  #tutBubble .tbtns { display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; }
+  #tutNext { background:linear-gradient(180deg,#c9a227,#a5841d); border:none; border-radius:12px; color:#1a1408; font-weight:800; font-size:14px; padding:9px 16px; }
+  #tutSkip { background:none; border:none; color:#e8e0d099; font-size:12px; text-decoration:underline; }
+  .infobox { background:#2a385033; border:1px solid #ffd97a66; border-radius:14px; padding:12px; margin-bottom:12px; line-height:1.55; }
+  .infobox b { color:#ffd97a; }
+  .critterhead { display:flex; align-items:center; gap:10px; }
+  .critterhead .em { font-size:30px; }
+  @media (max-width:400px){ .cbtn{width:56px;height:56px;font-size:11px;} #joybase{width:104px;height:104px;} #joyknob{left:29px;top:29px;} .ubtn{width:48px;height:48px;} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="barlabel" id="hplabel">HP</div>
+  <div class="bar" data-tip="❤️ Health — Kitty's energy! Rest at the hearth 🔥, drink a 🧪 brew, or cast 🌸 Heal to top it up."><div id="hpFill"></div></div>
+  <div class="barlabel" id="mplabel">Magick</div>
+  <div class="bar" data-tip="💙 Magick — powers ✨ Bolt and 🌸 Heal. Refills slowly on its own, faster with a 🦋 Moon Moth pal, or rest at the hearth."><div id="mpFill"></div></div>
+  <div class="barlabel" id="xplabel">XP</div>
+  <div class="bar" data-tip="⭐ Experience — fill this bar to level up! Every level gives you a ✨ sparkle point to spend in Grow."><div id="xpFill"></div></div>
+</div>
+<div id="topright">
+  <div id="arealabel">Moonroot Sanctuary</div>
+  <div id="levellabel">Lv 1 Kitten</div>
+  <div id="coinlabel" data-tip="🪙 Pocket coins — earn them by gathering, brewing, taming, building and winning battles. Spend them in the 🪙 Coin Shop!">🪙 0</div>
+  <span class="verchip">v2.4 "Pocket Coins"</span>
+</div>
+<div id="uibtns">
+  <button class="ubtn" data-panel="invPanel" data-tip="🎒 Bag — everything Kitty is carrying. Tap Use to drink potions!"><span class="big">🎒</span>Bag</button>
+  <button class="ubtn" data-panel="cauldronPanel" data-tip="🫖 Brew — cook potions from plants and ingredients you gather. Cauldron lives in Moonroot Sanctuary!"><span class="big">🫖</span>Brew</button>
+  <button class="ubtn" data-panel="critterPanel" data-tip="🐾 Pals — meet your critter friends! Catch the same critter again to level it up."><span class="big">🐾</span>Pals</button>
+  <button class="ubtn" data-panel="kingdomPanel" data-tip="🏰 Kingdom — plant your garden and build cozy things in Moonroot Sanctuary."><span class="big">🏰</span>Kingdom</button>
+  <button class="ubtn" data-panel="questPanel" data-tip="📜 Quests — fun goals with prizes. Claim finished quests for XP and treasure!"><span class="big">📜</span>Quests</button>
+  <button class="ubtn" data-panel="skillPanel" data-tip="✨ Grow — spend sparkle points on claws, health, magic and healing."><span class="big">✨</span>Grow</button>
+  <button class="ubtn" data-panel="coinPanel" data-tip="🪙 Coin Shop — spend your pocket coins on potions, ingredients and boosts!"><span class="big">🪙</span>Shop</button>
+  <button class="ubtn" data-panel="mapPanel" data-tip="🗺 Map — every place you walk to becomes a quick-travel spot. Tap one to zoom there!"><span class="big">🗺</span>Map</button>
+  <button class="ubtn" data-panel="settingsPanel" id="btnNews" data-tip="🎉 Game — what's new, sound &amp; music settings, saving and new games."><span class="big">🎉</span>Game</button>
+</div>
+<div id="prompt">Tap to interact</div>
+<div id="toasts"></div>
+<div id="controls">
+  <div id="joybase" data-tip="🕹 Joystick — drag to walk Kitty around the Mystic Wilds! (On a keyboard: WASD or arrow keys.)"><div id="joyknob"></div></div>
+  <div id="rightbtns">
+    <button class="cbtn" id="btnInteract" data-tip="✋ Do! — Kitty does the best thing nearby: gathers plants, befriends critters, brews, rests…">✋<br>Do!</button>
+    <button class="cbtn" id="btnClaw" data-tip="🗡️ Claw — swipe at enemies! With Auto-Battle ON, Kitty swings by herself whenever a foe gets close.">🗡️<br>Claw</button>
+    <button class="cbtn" id="btnBolt" data-tip="✨ Bolt — a magic spark that zooms at enemies (costs 7 💙 magick — only 4 with a Lv 5 🦋 pal!).">✨<br>Bolt</button>
+    <button class="cbtn" id="btnHeal" data-tip="🌸 Heal — restore Kitty's health with magic (costs 10 💙 magick).">🌸<br>Heal</button>
+  </div>
+</div>
+<!-- First-time tutorial overlay -->
+<div id="tutorial">
+  <div id="tutRing"></div>
+  <div id="tutBubble">
+    <h3 id="tutTitle"></h3>
+    <div id="tutText"></div>
+    <div class="tbtns">
+      <button id="tutSkip">Skip</button>
+      <button id="tutNext">Got it! ➜</button>
+    </div>
+  </div>
+</div>
+<!-- Panels -->
+<div class="panel" id="invPanel"><button class="close" data-close>✕</button><h2>🎒 Kitty's Bag</h2><div id="invList"></div></div>
+<div class="panel" id="cauldronPanel"><button class="close" data-close>✕</button><h2>🫖 Cauldron of Magick</h2>
+  <div class="small" id="cauldronNote"></div><div id="cauldronHelp"></div><div id="recipeList"></div></div>
+<div class="panel" id="critterPanel"><button class="close" data-close>✕</button><h2>🐾 My Critter Pals</h2>
+  <div class="small" style="margin-bottom:8px;">Catch a critter with a 🔮 charm and it becomes your pal — it brings you gifts every little while. Catch <b>another of the same kind</b> and your pal <b>levels up</b>: gifts come faster and special powers unlock! Tap any pal to learn more.</div>
+  <div class="infobox" id="teamBonus" data-tip="⭐ Your Team Bonus adds up everything your critter pals give you right now — powers, gift speed and max-HP boosts."></div>
+  <div id="critterList"></div></div>
+<div class="panel" id="kingdomPanel"><button class="close" data-close>✕</button><h2>🏰 Kitty's Kingdom</h2>
+  <div class="small">🌱 Garden — plant a Moonseed, wait ~30s, then harvest:</div><div id="gardenList"></div>
+  <div class="small" style="margin-top:10px;">🔨 Build things in the sanctuary:</div><div id="buildList"></div>
+  <div class="small" style="margin-top:10px;">🐾 Friends (<span id="compCount">0</span>/<span id="compCap">3</span>): <span class="small" style="opacity:.8">open 🐾 Pals for details</span></div><div id="compList"></div></div>
+<div class="panel" id="questPanel"><button class="close" data-close>✕</button><h2>📜 Quest Journal</h2><div id="questList"></div>
+  <div class="small" style="margin-top:8px;">🗺 Places discovered: <span id="discCount">1</span>/9</div></div>
+<div class="panel" id="skillPanel"><button class="close" data-close>✕</button><h2>✨ Kitty's Growth</h2>
+  <div>Level <span id="skLevel">1</span> — Sparkle points: <span id="skPoints">0</span></div><div id="skillBtns" style="margin-top:8px;"></div>
+  <div id="evoSection" style="margin-top:14px; display:none;"><h2>🌙✨ A Big Choice!</h2><div id="evoDesc" class="small" style="margin-bottom:8px;"></div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="abtn" id="btnLunar">🌙 Lunar Panther<br><span class="small">Magic &amp; healing. Can Shadow-Step dash!</span></button>
+    <button class="abtn" id="btnSolar">☀️ Solar Jaguar<br><span class="small">Strong &amp; brave. Can Solar-Pounce!</span></button>
+  </div></div></div>
+<div class="panel" id="coinPanel"><button class="close" data-close>✕</button><h2>🪙 Coin Shop</h2>
+  <div class="row"><span>Your coins</span><b id="coinBalance">🪙 0</b></div>
+  <div class="small" style="margin:6px 0 8px;">Earn coins by gathering 🌿, brewing 🫖, befriending 🐾, building 🏰, exploring 🗺 and winning battles ⚔️. Every coin you spend (or save) is kept safe in your adventure file.</div>
+  <div id="shopList"></div></div>
+<div class="panel" id="mapPanel"><button class="close" data-close>✕</button><h2>🗺 The Mystic Wilds</h2>
+  <div class="small">Places you've found become quick-travel spots. Tap one to go there!</div><div id="mapgrid"></div></div>
+<div class="panel" id="settingsPanel"><button class="close" data-close>✕</button>
+  <h2>🎉 What's New</h2>
+  <div class="row"><span>Current version</span><span class="verchip">v2.4 "Pocket Coins"</span></div>
+  <div id="changelogList"></div>
+  <h2 style="margin-top:14px;">⚙️ Settings</h2>
+  <div class="row"><span>🔊 Sound effects</span><button class="abtn" id="btnSfx">On</button></div>
+  <div class="row"><span>🎵 Music</span><button class="abtn" id="btnMusic">On</button></div>
+  <div class="row"><span>⚔️ Auto-battle<br><span class="small">Kitty swings her claws all by herself when enemies get close — great for grown-up-free play!</span></span><button class="abtn" id="btnAuto" data-tip="Turn auto-battle on or off. Kitty still gets stronger when you press Claw yourself!">On</button></div>
+  <div class="row"><span>💾 Save game now</span><button class="abtn" id="btnSaveNow">Save</button></div>
+  <div class="row"><span>🔄 Start a new game<br><span class="small">Erases your current adventure</span></span><button class="abtn" id="btnNewGame" data-tip="Start fresh! Your current save will be erased (you can't undo this).">New</button></div></div>
+<div id="tooltip"></div>
+<script>
+"use strict";
+/* ================= THE ADVENTURES OF KITTY K — v2.4 "Pocket Coins" ================= */
+const VERSION="2.4";
+const CHANGELOG=[
+["v2.4","Pocket Coins: earn shiny coins from gathering, brewing, taming, building, quests & battles — spend them in the new 🪙 Coin Shop. Coins are fully saved (auto-save keeps everything safe on refresh/close)."],
+["v2.3","Paw-fect Team: Lv 5 super-powers for every critter pal; Team Bonus display in 🐾 Pals showing the total power each critter adds; cheaper Bolt with Moth power."],
+["v2.2","Helping Paws: tooltips everywhere (hover OR long-press on phones); first-time cauldron brewing guide; new 🐾 Pals panel — critters level up when you catch duplicates; Auto-Battle makes combat hands-free."],
+["v2.1","Sparkle Art: hand-crafted sprite art replaces shapes; friendly first-time tutorial; polish."],
+["v2.0","Tap-Magick: tap objects to open them; original music & sounds; kid-friendly hints; Settings panel; hardened saves."],
+["v1.0","Kitten Awakens: full world, brewing, garden, building, combat, evolution, friends, quests & boss."],
+];
+const RW=1500;
+const REGIONS=[
+{id:0,name:"Fernwhisper Woods",res:["moonleaf","glowcap"],col:"#2f6a43",tier:1,critters:["bunny"]},
+{id:1,name:"Moonroot Sanctuary",res:["moonleaf","nectar","moonseed"],col:"#3a5678",tier:0,critters:["bunny","fox"]},
+{id:2,name:"Sunstone Ridge",res:["ore","crystal"],col:"#6a5438",tier:2,critters:["turtle"]},
+{id:3,name:"Mosswater Marsh",res:["glowcap","nectar","moonleaf"],col:"#2f5f5f",tier:2,critters:["moth"]},
+{id:4,name:"Whispering Glade",res:["spiritwood","essence"],col:"#46633a",tier:3,critters:["fox","moth"]},
+{id:5,name:"Starfall Cliffs",res:["crystal","ore"],col:"#484870",tier:4,critters:["turtle","moth"]},
+{id:6,name:"Emberwilds",res:["ore","moonleaf"],col:"#734438",tier:5,critters:["bunny","turtle"]},
+{id:7,name:"Twilight Hollow",res:["crystal","spiritwood"],col:"#463a68",tier:6,critters:["fox","bunny"]},
+{id:8,name:"Astral Gate",res:["essence","crystal"],col:"#332a56",tier:7,critters:["moth","fox"]},
+];
+const ITEMS={
+moonleaf:{n:"Moonleaf",icon:"🌿"}, glowcap:{n:"Glowcap",icon:"🍄"}, ore:{n:"Sunstone ore",icon:"🪨"},
+crystal:{n:"Starlight crystal",icon:"💎"}, spiritwood:{n:"Spiritwood",icon:"🪵"}, essence:{n:"Wild essence",icon:"🌀"},
+nectar:{n:"Wild nectar",icon:"🍯"}, moonseed:{n:"Moonseed",icon:"🌰"}, wood:{n:"Spiritwood log",icon:"🪵"},
+healbrew:{n:"Healing brew",icon:"🧪",use:"heal50"}, manaelixir:{n:"Mana elixir",icon:"⚗️",use:"mana45"},
+charm:{n:"Critter charm",icon:"🔮",use:"tame"}, tonict:{n:"Moon tonic",icon:"🥛",use:"xp100"},
+};
+const RECIPES=[
+{out:"healbrew",cost:{moonleaf:2,glowcap:1},desc:"Drink to feel better (+50 HP)"},
+{out:"manaelixir",cost:{glowcap:2,nectar:1},desc:"Drink for magic energy (+45 magick)"},
+{out:"charm",cost:{moonleaf:2,nectar:1,essence:1},desc:"Use near a friendly critter to befriend it"},
+{out:"tonict",cost:{crystal:2,essence:2,ore:2},desc:"Yummy! Gives +100 XP"},
+];
+const BUILDS=[
+{id:"workshop",n:"Spiritwood Workshop",cost:{spiritwood:9,ore:5},desc:"Gather DOUBLE from plants + 2 extra garden plots"},
+{id:"crittersanct",n:"Critter Sanctuary",cost:{spiritwood:8,moonleaf:5,ore:3},desc:"Room for 8 friends instead of 3"},
+{id:"ward",n:"Moonstone Ward",cost:{ore:8,crystal:4,essence:4},desc:"+25 max HP forever"},
+];
+const COMPTYPES={bunny:{n:"Bramble Bunny",res:"moonleaf"},moth:{n:"Moon Moth",res:"nectar"},turtle:{n:"Pebble Turtle",res:"ore"},fox:{n:"Fern Fox",res:"spiritwood"}};
+const CRITINFO={
+bunny:{emoji:"🐰",role:"Hops through the meadows gathering Moonleaf 🌿 for your garden and potions.",regions:"Fernwhisper Woods, Moonroot Sanctuary, Emberwilds & Twilight Hollow",perk:"Lv 3: slowly regrows your ❤️ HP all on its own (0.8 HP/sec).",perk5:"Lv 5 SUPER: Healing Aura doubled — regrows 1.6 HP/sec AND +15 max HP!"},
+moth:{emoji:"🦋",role:"Flits between the flowers, dropping sweet Wild nectar 🍯 for brewing.",regions:"Mosswater Marsh, Whispering Glade, Starfall Cliffs & Astral Gate",perk:"Lv 3: your 💙 magick refills twice as fast.",perk5:"Lv 5 SUPER: Spark-Saver — ✨ Bolt costs only 4 magick (instead of 7) and hits a little harder!"},
+turtle:{emoji:"🐢",role:"A gentle digger that unearths Sunstone ore 🪨 for building.",regions:"Sunstone Ridge, Starfall Cliffs & Emberwilds",perk:"Lv 3: its thick shell softens enemy hits — you take 20% less damage.",perk5:"Lv 5 SUPER: Iron Shell — you take 35% less damage and enemies hit even less often!"},
+fox:{emoji:"🦊",role:"Sneaks through the woods collecting Spiritwood 🪵 for cozy builds.",regions:"Moonroot Sanctuary, Whispering Glade, Twilight Hollow & Astral Gate",perk:"Lv 3: its clever nose makes plants regrow twice as fast (15s).",perk5:"Lv 5 SUPER: Golden Nose — every plant you gather gives +1 EXTRA item AND regrows super fast (7s)!"},
+};
+const QUESTS=[
+{id:"forage",n:"First Forage",goal:5,prog:s=>s.stats.gathered,rew:{xp:35,moonseed:2}},
+{id:"brew",n:"Cauldron Apprentice",goal:3,prog:s=>s.stats.brewed,rew:{xp:65,moonseed:2}},
+{id:"defend",n:"Wild Defender",goal:5,prog:s=>s.stats.kills,rew:{xp:90,moonseed:2}},
+{id:"garden",n:"Garden Keeper",goal:3,prog:s=>s.stats.harvested,rew:{xp:100,moonseed:2}},
+{id:"tame2",n:"Critter Friend",goal:2,prog:s=>s.stats.tamed,rew:{xp:100,moonseed:2}},
+{id:"build2",n:"Kingdom Builder",goal:2,prog:s=>s.stats.built,rew:{xp:130,moonseed:2}},
+{id:"trueform",n:"True Form",goal:1,prog:s=>s.form?1:0,rew:{}},
+{id:"astral",n:"Astral Gate",goal:1,prog:s=>s.stats.bossKilled?1:0,rew:{ore:5,crystal:5}},
+];
+/* ================= SPRITE ATLAS (procedural, generated once at boot) ================= */
+const ATLAS={cols:8,cell:96,rows:6,n:0,map:{},cv:document.createElement("canvas")};
+ATLAS.cv.width=ATLAS.cols*ATLAS.cell; ATLAS.cv.height=ATLAS.rows*ATLAS.cell;
+const actx=ATLAS.cv.getContext("2d");
+const OL="#1a1a22";
+function mk(name,fn){ const g=document.createElement("canvas"); g.width=g.height=ATLAS.cell;
+const c=g.getContext("2d"); fn(c);
+const i=ATLAS.n++; ATLAS.map[name]={sx:(i%ATLAS.cols)*ATLAS.cell,sy:Math.floor(i/ATLAS.cols)*ATLAS.cell};
+actx.drawImage(g,(i%ATLAS.cols)*ATLAS.cell,Math.floor(i/ATLAS.cols)*ATLAS.cell); }
+function ell(c,x,y,rx,ry,fill,stroke){ c.beginPath(); c.ellipse(x,y,rx,ry,0,0,7);
+if(fill){c.fillStyle=fill;c.fill();} if(stroke!==false){c.strokeStyle=OL;c.lineWidth=2;c.stroke();} }
+function groundShadow(c,cx,cy,rx){ c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(cx,cy,rx,rx*.38,0,0,7); c.fill(); }
+function outline(c){ c.strokeStyle=OL; c.lineWidth=2; c.lineJoin="round"; c.lineCap="round"; }
+function eyes(c,x,y,gap,r,col){ for(const s of[-1,1]){ ell(c,x+s*gap,y,r,r+1,"#fff"); c.fillStyle=col||OL; c.beginPath(); c.arc(x+s*gap,y+.5,r*.45,0,7); c.fill(); } }
+/* ---- Kitty K: 2 frames × 3 forms ---- */
+function kittyFrame(form,f){
+mk("kitty_"+form+"_"+f,c=>{
+  const P=form==="lunar"?{body:"#1c1a28",eye:"#c9b0ff",acc:"#b48aff",aura:"rgba(180,138,255,.30)"}
+        :form==="solar"?{body:"#d09a3a",eye:"#fff3cf",acc:"#8a5a1a",aura:"rgba(255,217,122,.30)"}
+        :{body:"#181820",eye:"#ffe9b0",acc:"#ff9db8",aura:null};
+  if(P.aura){ c.fillStyle=P.aura; c.beginPath(); c.arc(48,54,36,0,7); c.fill(); }
+  groundShadow(c,48,82,20);
+  outline(c);
+  c.strokeStyle=OL; c.lineWidth=9;
+  c.beginPath();
+  if(f===0){ c.moveTo(33,60); c.quadraticCurveTo(13,58,16,40); }
+  else { c.moveTo(35,62); c.quadraticCurveTo(20,78,9,64); }
+  c.stroke();
+  c.strokeStyle=P.body; c.lineWidth=6;
+  c.beginPath();
+  if(f===0){ c.moveTo(33,60); c.quadraticCurveTo(13,58,16,40); }
+  else { c.moveTo(35,62); c.quadraticCurveTo(20,78,9,64); }
+  c.stroke();
+  ell(c,48,57,19,16,P.body);
+  if(form==="solar"){ c.fillStyle=P.acc;
+   for(const[dx,dy]of[[-8,-3],[6,-6],[0,4],[10,2],[-4,8]]){ c.beginPath(); c.arc(48+dx,57+dy,2.6,0,7); c.fill(); } }
+  for(const s of[-1,1]){ c.beginPath();
+   c.moveTo(48+s*7,32); c.lineTo(48+s*15,18); c.lineTo(48+s*16,32); c.closePath();
+   c.fillStyle=P.body; c.fill(); c.strokeStyle=OL; c.lineWidth=2; c.stroke();
+   c.beginPath(); c.moveTo(48+s*10,30); c.lineTo(48+s*14,23); c.lineTo(48+s*14,30); c.closePath();
+   c.fillStyle=P.acc; c.fill(); }
+  ell(c,48,40,16,13.5,P.body);
+  if(form==="lunar"){ c.strokeStyle=P.acc; c.lineWidth=2.4; c.beginPath(); c.arc(48,30,4.5,Math.PI*.15,Math.PI*1.1); c.stroke(); }
+  for(const s of[-1,1]){ ell(c,48+s*6.5,40,3.4,4.2,P.eye);
+   c.fillStyle=OL; c.beginPath(); c.arc(48+s*6.5,41,1.6,0,7); c.fill();
+   c.fillStyle="#fff"; c.beginPath(); c.arc(48+s*6.5-1,38.6,.9,0,7); c.fill(); }
+  c.fillStyle=P.acc; c.beginPath(); c.moveTo(46.4,46.5); c.lineTo(49.6,46.5); c.lineTo(48,48.6); c.closePath(); c.fill();
+  c.strokeStyle="rgba(255,255,255,.65)"; c.lineWidth=1.2;
+  for(const s of[-1,1]) for(let i=0;i<3;i++){ c.beginPath();
+   c.moveTo(48+s*10,45+i*2.4); c.lineTo(48+s*22,43+i*3.4); c.stroke(); }
+});
+}
+["kitten","lunar","solar"].forEach(f=>{ kittyFrame(f,0); kittyFrame(f,1); });
+/* ---- Resource nodes ---- */
+function nMoonleaf(c){ groundShadow(c,48,76,20); outline(c);
+c.strokeStyle="#3f7a3f"; c.lineWidth=4; c.beginPath(); c.moveTo(48,74); c.quadraticCurveTo(46,52,48,34); c.stroke();
+for(const s of[-1,1]) for(let i=0;i<3;i++){ c.save(); c.translate(48,70-i*14); c.scale(s,1);
+  c.beginPath(); c.ellipse(11,0,12,6,0,0,7); c.fillStyle="#6abf69"; c.fill(); c.strokeStyle=OL; c.lineWidth=2; c.stroke(); c.restore(); }
+c.fillStyle="rgba(138,255,193,.30)"; c.beginPath(); c.arc(48,52,24,0,7); c.fill(); }
+function nGlowcap(c){ groundShadow(c,48,76,22); outline(c);
+c.fillStyle="rgba(180,138,255,.25)"; c.beginPath(); c.arc(48,54,26,0,7); c.fill();
+const sh=[[38,60,14,"#b48aff"],[60,64,10,"#9a6de0"]];
+for(const[x,y,r,col]of sh){ c.fillStyle="#e8dcc8"; c.fillRect(x-4,y-14,8,14); c.strokeStyle=OL; c.lineWidth=2; c.strokeRect(x-4,y-14,8,14);
+  c.beginPath(); c.ellipse(x,y-14,r,r*.62,0,Math.PI,0); c.closePath(); c.fillStyle=col; c.fill(); c.stroke();
+  c.fillStyle="#fff"; c.beginPath(); c.arc(x-4,y-19,2.4,0,7); c.arc(x+5,y-17,1.8,0,7); c.fill(); } }
+function nOre(c){ groundShadow(c,48,76,22); outline(c);
+c.beginPath(); c.moveTo(26,72); c.lineTo(30,52); c.lineTo(44,44); c.lineTo(64,50); c.lineTo(70,72); c.closePath();
+c.fillStyle="#7a7a86"; c.fill(); c.stroke();
+c.fillStyle="#c9a227";
+for(const[x,y,s]of[[40,54,7],[56,60,5],[48,66,4]]){ c.beginPath(); c.moveTo(x,y-s); c.lineTo(x+s,y); c.lineTo(x,y+s*.7); c.lineTo(x-s,y); c.closePath(); c.fill(); c.strokeStyle=OL; c.lineWidth=1.6; c.stroke(); } }
+function nCrystal(c){ groundShadow(c,48,76,18); outline(c);
+c.fillStyle="rgba(138,208,255,.28)"; c.beginPath(); c.arc(48,52,26,0,7); c.fill();
+c.beginPath(); c.moveTo(48,28); c.lineTo(64,50); c.lineTo(58,74); c.lineTo(38,74); c.lineTo(32,50); c.closePath();
+const gr=c.createLinearGradient(32,28,64,74); gr.addColorStop(0,"#c8ecff"); gr.addColorStop(1,"#5aa8e0");
+c.fillStyle=gr; c.fill(); c.stroke();
+c.strokeStyle="rgba(255,255,255,.85)"; c.lineWidth=2; c.beginPath(); c.moveTo(44,36); c.lineTo(40,52); c.stroke(); }
+function nSpiritwood(c){ groundShadow(c,48,76,22); outline(c);
+c.beginPath(); c.moveTo(28,72); c.quadraticCurveTo(24,48,40,42); c.quadraticCurveTo(62,36,68,54); c.quadraticCurveTo(70,68,64,72); c.closePath();
+c.fillStyle="#6b4f32"; c.fill(); c.stroke();
+c.strokeStyle="#a0784a"; c.lineWidth=2; c.beginPath(); c.moveTo(36,60); c.quadraticCurveTo(48,52,60,60); c.stroke();
+c.fillStyle="#8affc1"; c.font="bold 14px serif"; c.textAlign="center"; c.fillText("ᚱ",42,54); c.fillText("ᛟ",58,68);
+c.fillStyle="rgba(138,255,193,.18)"; c.beginPath(); c.arc(48,56,22,0,7); c.fill(); }
+function nNectar(c){ groundShadow(c,48,76,18); outline(c);
+for(let i=0;i<6;i++){ c.save(); c.translate(48,50); c.rotate(i*Math.PI/3);
+  c.beginPath(); c.ellipse(0,-14,6,10,0,0,7); c.fillStyle=i%2?"#ffd97a":"#ffc94a"; c.fill(); c.strokeStyle=OL; c.lineWidth=2; c.stroke(); c.restore(); }
+ell(c,48,50,9,9,"#e8930c");
+c.fillStyle="rgba(255,255,255,.5)"; c.beginPath(); c.arc(45,47,2.6,0,7); c.fill(); }
+function nMoonseed(c){ groundShadow(c,48,76,16); outline(c);
+c.fillStyle="rgba(208,232,255,.22)"; c.beginPath(); c.arc(48,54,22,0,7); c.fill();
+ell(c,48,54,14,18,"#8a6d3b");
+c.strokeStyle="#d0e8ff"; c.lineWidth=2.6; c.beginPath(); c.arc(48,52,7,Math.PI*.25,Math.PI*1.25); c.stroke(); }
+function nWood(c){ groundShadow(c,48,76,24); outline(c);
+const log=(x,y)=>{ ell(c,x,y,17,9,"#8a6242"); ell(c,x,y,7,4,"#c9a06a",false); };
+log(38,66); log(58,66); log(48,52); }
+/* ---- Critters ---- */
+function critSprite(t,c,f){
+if(t==="bunny"){ groundShadow(c,48,f?72:74,17); outline(c);
+  const y=f?58:60; ell(c,48,y,13,10,"#e8c9a0");
+  for(const s of[-1,1]){ if(f){ c.save(); c.translate(48+s*5,32); c.rotate(s*.35); ell(c,0,0,4,13,"#e8c9a0"); ell(c,0,0,2,8,"#ffb8c9",false); c.restore(); }
+   else ell(c,48+s*5,34,4,13,"#e8c9a0"); if(!f) ell(c,48+s*5,34,2,8,"#ffb8c9",false); }
+  if(f) for(const s of[-1,1]) ell(c,48+s*5,32,2,8,"#ffb8c9",false);
+  ell(c,48,y-12,10,9,"#e8c9a0"); eyes(c,48,y-14,4,2.2);
+  c.fillStyle="#fff"; c.beginPath(); c.arc(48,y+8,4,0,7); c.fill(); c.strokeStyle=OL; c.stroke(); }
+else if(t==="moth"){ groundShadow(c,48,f?72:74,15); outline(c);
+  c.fillStyle="#d0c0ff";
+  if(f){ c.beginPath(); c.ellipse(31,38,14,15,-.9,0,7); c.fill(); c.strokeStyle=OL; c.stroke();
+   c.beginPath(); c.ellipse(65,38,14,15,.9,0,7); c.fill(); c.stroke(); ell(c,48,50,6,13,"#9a8ad0"); eyes(c,48,42,3,1.8);
+   c.fillStyle="#fff"; c.beginPath(); c.arc(34,34,2.4,0,7); c.arc(62,34,2.4,0,7); c.fill(); }
+  else { c.beginPath(); c.ellipse(30,48,13,18,-.4,0,7); c.fill(); c.strokeStyle=OL; c.stroke();
+   c.beginPath(); c.ellipse(66,48,13,18,.4,0,7); c.fill(); c.stroke(); ell(c,48,52,6,13,"#9a8ad0"); eyes(c,48,44,3,1.8);
+   c.fillStyle="#fff"; c.beginPath(); c.arc(32,44,2.4,0,7); c.arc(64,44,2.4,0,7); c.fill(); } }
+else if(t==="turtle"){ groundShadow(c,48,f?72:74,19); outline(c);
+  const y=f?54:56; ell(c,48,y,18,13,"#8fbf8f");
+  c.fillStyle="#6d9a6d";
+  for(const[dx,dy]of[[-8,-2],[0,-5],[8,-2],[-4,4],[4,4]]){ c.beginPath(); c.arc(48+dx,y+dy,3.4,0,7); c.fill(); }
+  ell(c,68,f?56:54,5,4,"#a8cfa8"); eyes(c,68,f?55:53,2,1.4); }
+else { groundShadow(c,48,f?72:74,18); outline(c);
+  const ty=f?58:56; ell(c,f?50:46,ty,14,10,"#ff9d5b");
+  c.strokeStyle=OL; c.lineWidth=8; c.beginPath();
+  if(f){ c.moveTo(38,58); c.quadraticCurveTo(22,66,14,58); } else { c.moveTo(34,56); c.quadraticCurveTo(18,52,16,40); }
+  c.stroke();
+  c.strokeStyle="#ff9d5b"; c.lineWidth=5; c.beginPath();
+  if(f){ c.moveTo(38,58); c.quadraticCurveTo(22,66,14,58); } else { c.moveTo(34,56); c.quadraticCurveTo(18,52,16,40); }
+  c.stroke();
+  c.fillStyle="#fff"; c.beginPath(); c.arc(f?14:16,f?58:40,4.4,0,7); c.fill();
+  const hx=f?56:54, hy=f?48:46;
+  for(const s of[-1,1]){ c.beginPath(); c.moveTo(hx+s*4,hy-6); c.lineTo(hx+s*10,hy-18); c.lineTo(hx+s*7,hy-4); c.closePath();
+   c.fillStyle="#ff9d5b"; c.fill(); c.strokeStyle=OL; c.lineWidth=2; c.stroke(); }
+  ell(c,hx,hy,10,8.5,"#ff9d5b"); eyes(c,hx,hy-1,4,2);
+  c.fillStyle="#fff"; c.beginPath(); c.ellipse(hx+4,hy+4,4,3,0,0,7); c.fill(); } }
+/* ---- Enemies + boss ---- */
+const FOECOLS=["#ff7a7a","#c9a2ff","#7affc1","#ffd97a","#8ab4ff","#ff9d3b","#b48aff","#ff6a6a"];
+function foeFrame(tier,f){
+mk("foe_"+tier,c=>{ const col=FOECOLS[(tier-1)%8];
+  groundShadow(c,48,76,18); outline(c);
+  const shape=(tier-1)%5;
+  if(shape===0){ ell(c,48,56,17,14,col); ell(c,48,64,20,7,col); }
+  else if(shape===1){ c.beginPath(); for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, r=i%2?20:13;
+    c[i?"lineTo":"moveTo"](48+Math.cos(a)*r,54+Math.sin(a)*r); } c.closePath(); c.fillStyle=col; c.fill(); c.stroke(); }
+  else if(shape===2){ ell(c,48,58,16,13,col);
+   for(const s of[-1,1]){ c.beginPath(); c.moveTo(48+s*10,46); c.lineTo(48+s*16,32); c.lineTo(48+s*4,42); c.closePath(); c.fillStyle=col; c.fill(); c.stroke(); } }
+  else if(shape===3){ ell(c,48,56,12,12,col);
+   for(const s of[-1,1]){ c.beginPath(); c.moveTo(48+s*10,50); c.quadraticCurveTo(48+s*28,38+f*6,48+s*24,58); c.quadraticCurveTo(48+s*14,58,48+s*10,54); c.closePath(); c.fillStyle=col; c.fill(); c.stroke(); } }
+  else { c.beginPath(); c.moveTo(32,72); c.quadraticCurveTo(28,34,48,34); c.quadraticCurveTo(68,34,64,72);
+   c.quadraticCurveTo(58,64+f*4,53,72); c.quadraticCurveTo(48,64,43,72); c.quadraticCurveTo(38,64,32,72); c.closePath();
+   c.fillStyle=col; c.fill(); c.stroke(); }
+  eyes(c,48,50,5,2.6); });
+}
+function bossFrame(c,f){ groundShadow(c,48,84,30); outline(c);
+ell(c,48,48,30,28,"#2a1a3a");
+c.fillStyle="#fff"; c.beginPath(); c.ellipse(48,46,19,12,0,0,7); c.fill(); c.strokeStyle=OL; c.stroke();
+ell(c,48,46,8,9,"#b48aff",false); c.fillStyle="#12081c"; c.beginPath(); c.arc(48,47,4,0,7); c.fill();
+c.fillStyle="#fff"; c.beginPath(); c.arc(44,42,2.4,0,7); c.fill();
+c.fillStyle="#b48aff";
+for(let i=0;i<3;i++){ const a=i*2.09+f*.8; c.save(); c.translate(48+Math.cos(a)*38,48+Math.sin(a)*34); c.rotate(a);
+  c.beginPath(); c.moveTo(0,-7); c.lineTo(5,4); c.lineTo(-5,4); c.closePath(); c.fill(); c.strokeStyle=OL; c.lineWidth=1.6; c.stroke(); c.restore(); } }
+/* ---- Landmarks, plots, structures ---- */
+function hearthFrame(c,f){ groundShadow(c,48,80,28); outline(c);
+c.fillStyle="#6b6b76"; c.beginPath(); c.roundRect(22,40,52,38,7); c.fill(); c.stroke();
+c.strokeStyle="#55555f"; c.lineWidth=1.6;
+c.beginPath(); c.moveTo(22,54); c.lineTo(74,54); c.moveTo(38,40); c.lineTo(38,54); c.moveTo(58,40); c.lineTo(58,54); c.stroke();
+c.fillStyle="#241d18"; c.beginPath(); c.roundRect(34,52,28,26,[12,12,3,3]); c.fill();
+c.fillStyle="rgba(255,157,59,.28)"; c.beginPath(); c.arc(48,64,24,0,7); c.fill();
+c.fillStyle="#ff9d3b"; c.beginPath();
+if(f===0){ c.moveTo(40,76); c.quadraticCurveTo(38,62,48,56); c.quadraticCurveTo(58,62,56,76); }
+else { c.moveTo(40,76); c.quadraticCurveTo(40,60,48,60); c.quadraticCurveTo(56,64,56,76); }
+c.closePath(); c.fill();
+c.fillStyle="#ffd97a"; c.beginPath();
+if(f===0){ c.moveTo(44,76); c.quadraticCurveTo(44,66,48,63); c.quadraticCurveTo(52,66,52,76); }
+else { c.moveTo(44,76); c.quadraticCurveTo(45,68,48,66); c.quadraticCurveTo(51,68,52,76); }
+c.closePath(); c.fill(); }
+function cauldronFrame(c,f){ groundShadow(c,48,80,26); outline(c);
+c.fillStyle="#2c2c3a"; c.fillRect(34,72,6,8); c.fillRect(56,72,6,8);
+c.fillStyle="#3a3a4e"; c.beginPath(); c.ellipse(48,56,24,21,0,0,7); c.fill(); c.stroke();
+ell(c,48,38,22,7.5,"#55556a");
+ell(c,48,38,17,5.5,"#b48aff",false);
+c.fillStyle="#d0b8ff";
+const bub=f===0?[[42,32,3],[53,28,4],[47,24,2.4]]:[[45,30,3],[52,25,3],[41,26,2.2]];
+for(const[x,y,r]of bub){ c.beginPath(); c.arc(x,y,r,0,7); c.fill(); } }
+function soilBase(c){ groundShadow(c,48,62,26); outline(c);
+ell(c,48,58,26,15,"#4a3b2a");
+c.fillStyle="#3a2d1f";
+for(const[dx,dy]of[[-10,-2],[2,4],[12,-3],[-2,-6],[8,6]]){ c.beginPath(); c.arc(48+dx,58+dy,2,0,7); c.fill(); } }
+function plotSpriteEmpty(c){ soilBase(c); }
+function plotSpriteSprout(c){ soilBase(c); outline(c);
+c.strokeStyle="#5f9e5f"; c.lineWidth=4; c.beginPath(); c.moveTo(48,58); c.quadraticCurveTo(48,44,48,38); c.stroke();
+c.fillStyle="#6abf69";
+c.beginPath(); c.ellipse(40,40,8,5,-.5,0,7); c.fill(); c.strokeStyle=OL; c.lineWidth=2; c.stroke();
+c.beginPath(); c.ellipse(56,36,8,5,.5,0,7); c.fill(); c.stroke(); }
+function plotSpriteReady(c){ soilBase(c); outline(c);
+c.strokeStyle="#5f9e5f"; c.lineWidth=4; c.beginPath(); c.moveTo(48,58); c.quadraticCurveTo(48,44,48,36); c.stroke();
+c.fillStyle="#6abf69";
+c.beginPath(); c.ellipse(41,48,7,4.4,-.5,0,7); c.fill(); c.strokeStyle=OL; c.lineWidth=2; c.stroke();
+c.fillStyle="#ff8aa8";
+for(let i=0;i<5;i++){ const a=i*Math.PI*2/5-Math.PI/2; c.beginPath(); c.ellipse(48+Math.cos(a)*8,34+Math.sin(a)*8,5.5,4,a,0,7); c.fill(); c.strokeStyle=OL; c.lineWidth=1.8; c.stroke(); }
+ell(c,48,34,4.6,4.6,"#ffd97a"); }
+function structSprite(id,c){
+if(id==="workshop"){ groundShadow(c,48,78,28); outline(c);
+  c.fillStyle="#5a4632"; c.beginPath(); c.moveTo(20,44); c.lineTo(48,20); c.lineTo(76,44); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle="#8a6d3b"; c.beginPath(); c.roundRect(26,44,44,32,4); c.fill(); c.stroke();
+  c.fillStyle="#4a3b2a"; c.beginPath(); c.roundRect(42,54,12,22,[5,5,0,0]); c.fill();
+  c.fillStyle="#c9a06a"; c.beginPath(); c.roundRect(30,48,10,8,2); c.fill(); c.stroke();
+  c.fillStyle="#7a7a86"; c.fillRect(33.4,50,3.2,5); c.fillRect(31.5,49.4,7,2.4); }
+else if(id==="crittersanct"){ groundShadow(c,48,78,28); outline(c);
+  c.fillStyle="#6da66d"; c.beginPath(); c.moveTo(22,76); c.quadraticCurveTo(20,32,48,30); c.quadraticCurveTo(76,32,74,76); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle="#2e4630"; c.beginPath(); c.moveTo(38,76); c.quadraticCurveTo(38,52,48,52); c.quadraticCurveTo(58,52,58,76); c.closePath(); c.fill();
+  c.fillStyle="#e8dcc8"; c.beginPath(); c.arc(48,40,6,0,7); c.fill(); c.strokeStyle=OL; c.stroke();
+  for(const[dx,dy]of[[-4.6,-4.6],[0,-6],[4.6,-4.6]]){ c.beginPath(); c.arc(48+dx,40+dy,1.9,0,7); c.fill(); } }
+else { groundShadow(c,48,80,20); outline(c);
+  c.beginPath(); c.moveTo(36,78); c.lineTo(60,78); c.lineTo(55,24); c.lineTo(41,24); c.closePath();
+  const gr=c.createLinearGradient(36,24,60,78); gr.addColorStop(0,"#a8a8e8"); gr.addColorStop(1,"#6a6ab0");
+  c.fillStyle=gr; c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(41,24); c.lineTo(48,14); c.lineTo(55,24); c.closePath(); c.fillStyle="#c8c8f0"; c.fill(); c.stroke();
+  c.strokeStyle="#e8e0ff"; c.lineWidth=2.6; c.beginPath(); c.arc(48,48,8,Math.PI*.3,Math.PI*1.3); c.stroke();
+  c.fillStyle="rgba(168,168,232,.28)"; c.beginPath(); c.arc(48,44,26,0,7); c.fill(); } }
+function buildSprites(){
+["moonleaf","glowcap","ore","crystal","spiritwood","nectar","moonseed","wood"].forEach(k=>mk("node_"+k,({moonleaf:nMoonleaf,glowcap:nGlowcap,ore:nOre,crystal:nCrystal,spiritwood:nSpiritwood,nectar:nNectar,moonseed:nMoonseed,wood:nWood})[k]));
+["bunny","moth","turtle","fox"].forEach(t=>{ mk("crit_"+t+"_0",c=>critSprite(t,c,0)); mk("crit_"+t+"_1",c=>critSprite(t,c,1)); });
+for(let t=1;t<=8;t++) foeFrame(t,0);
+mk("foe_boss",c=>bossFrame(c,0)); mk("foe_boss_1",c=>bossFrame(c,1));
+mk("hearth_0",c=>hearthFrame(c,0)); mk("hearth_1",c=>hearthFrame(c,1));
+mk("cauldron_0",c=>cauldronFrame(c,0)); mk("cauldron_1",c=>cauldronFrame(c,1));
+mk("plot_empty",plotSpriteEmpty); mk("plot_sprout",plotSpriteSprout); mk("plot_ready",plotSpriteReady);
+mk("struct_workshop",c=>structSprite("workshop",c)); mk("struct_crittersanct",c=>structSprite("crittersanct",c)); mk("struct_ward",c=>structSprite("ward",c));
+}
+function blit(name,cx,cy,size){ const e=ATLAS.map[name]; if(!e) return;
+ctx.drawImage(ATLAS.cv,e.sx,e.sy,96,96,cx-size/2,cy-size/2,size,size); }
+/* ---------------- audio (original, procedural — no files needed) ---------------- */
+const AudioSys={ctx:null,muted:false,musicOn:false,_started:false};
+function audioInit(){ if(!AudioSys.ctx){ try{ AudioSys.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+if(AudioSys.ctx&&AudioSys.ctx.state==="suspended") AudioSys.ctx.resume();
+if(AudioSys.ctx&&!AudioSys._started){ AudioSys._started=true; Music.start(); } }
+function playTone(freq,delay,dur,type,vol){ if(!AudioSys.ctx) return;
+const t=AudioSys.ctx.currentTime+delay;
+const o=AudioSys.ctx.createOscillator(), g=AudioSys.ctx.createGain();
+o.type=type; o.frequency.setValueAtTime(freq,t);
+g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+o.connect(g); g.connect(AudioSys.ctx.destination); o.start(t); o.stop(t+dur+0.05); }
+function sfx(kind){ if(AudioSys.muted||!AudioSys.ctx) return;
+if(kind==="pop"){ playTone(620,0,.12,"sine",.14); playTone(930,.07,.12,"sine",.11); }
+else if(kind==="brew"){ [0,1,2].forEach(i=>playTone(300+i*130,i*.09,.14,"sine",.12)); }
+else if(kind==="levelup"){ [523,659,784,1047].forEach((f,i)=>playTone(f,i*.13,.32,"triangle",.14)); }
+else if(kind==="hit"){ playTone(230,0,.08,"square",.09); }
+else if(kind==="hurt"){ playTone(150,0,.2,"sawtooth",.09); }
+else if(kind==="tame"){ [700,890,1120].forEach((f,i)=>playTone(f,i*.1,.22,"sine",.12)); }
+else if(kind==="build"){ playTone(190,0,.22,"square",.11); playTone(125,.1,.28,"square",.09); }
+else if(kind==="heal"){ [420,540,680].forEach((f,i)=>playTone(f,i*.09,.26,"sine",.1)); }
+else if(kind==="magic"){ playTone(880,0,.16,"triangle",.11); playTone(1320,.09,.2,"triangle",.09); }
+else if(kind==="click"){ playTone(520,0,.06,"sine",.07); }
+else if(kind==="travel"){ playTone(320,0,.35,"sine",.08); playTone(640,.18,.35,"sine",.07); }
+else if(kind==="discover"){ [392,523,659,784].forEach((f,i)=>playTone(f,i*.14,.4,"triangle",.12)); } }
+const Music={timer:null,step:0,on:false,
+start(){ if(this.on) return; this.on=true;
+  const mel=[262,330,392,440,523,440,392,330,294,349,440,349];
+  const bass=[131,165,196,165,147,175,220,175];
+  this.timer=setInterval(()=>{ if(AudioSys.muted||!AudioSys.musicOn||!AudioSys.ctx) return;
+   playTone(mel[this.step%mel.length]/2,0,.5,"triangle",.045);
+   if(this.step%2===0) playTone(bass[(this.step/2)%bass.length]/2,0,1,"sine",.05);
+   if(this.step%8===4) playTone(1047,0,.8,"sine",.03);
+   this.step++; },520); } };
+/* ---------------- state ---------------- */
+let S;
+const SAVEKEY="kittyKSave_v2", OLDKEY="kittyKSave_v1";
+function defaultState(){ return {
+x:1500+RW/2, y:750+RW/2, lvl:1, xp:0, hp:70, mp:50, sp:0,
+inv:{moonleaf:3,glowcap:2,moonseed:3,charm:1,healbrew:1,nectar:1},
+form:null, skills:{dmg:0,hp:0,mp:0,heal:0}, affinity:{lunar:0,solar:0},
+discovered:[1], structures:[],
+plots:[{t:"empty",start:0},{t:"empty",start:0},{t:"empty",start:0},{t:"empty",start:0}],
+companions:[], claimed:{}, coins:0,
+tutorialStep:0, seenVersion:VERSION,
+cauldronSeen:false, autoBattle:true,
+stats:{gathered:0,brewed:0,kills:0,harvested:0,tamed:0,built:0,bossKilled:false},
+};}
+function maxHP(){ return 70+(S.lvl-1)*4+S.skills.hp*12+(S.form==="lunar"?65:S.form==="solar"?100:0)+(S.structures.includes("ward")?25:0)+15*compLevel("bunny"); }
+function maxMP(){ return 50+(S.lvl-1)*2+S.skills.mp*9+(S.form==="lunar"?75:S.form==="solar"?45:0); }
+function xpNeed(){ return 25+5*S.lvl; }
+function compCap(){ return S.structures.includes("crittersanct")?8:3; }
+function compLevel(type){ return S.companions.filter(c=>c.type===type).length; }
+function compInterval(type){ return Math.max(15,45-(compLevel(type)-1)*6); }
+function save(){ try{ localStorage.setItem(SAVEKEY,JSON.stringify({v:2,s:S})); }catch(e){} }
+function load(){
+try{
+  const raw=localStorage.getItem(SAVEKEY)||localStorage.getItem(OLDKEY);
+  if(!raw) return defaultState();
+  const d=JSON.parse(raw), s=(d&&d.v)?d.s:d, base=defaultState();
+  if(!s||typeof s!=="object") return defaultState();
+  const returning=!("tutorialStep" in s);
+  for(const k in base){ if(s[k]===undefined) s[k]=base[k]; }
+  if(returning){ s.tutorialStep=5; if(!s.seenVersion) s.seenVersion=VERSION; }
+  s.stats=Object.assign(defaultState().stats,s.stats||{});
+  s.skills=Object.assign({dmg:0,hp:0,mp:0,heal:0},s.skills||{});
+  s.affinity=Object.assign({lunar:0,solar:0},s.affinity||{});
+  return s;
+}catch(e){ return defaultState(); } }
+/* ---------------- world ---------------- */
+let nodes=[],enemies=[],critters=[],projectiles=[],particles=[];
+let nodeTimers={},enemyTimers={};
+function rnd(a,b){ return a+Math.random()*(b-a); }
+function regionAt(x,y){ return {cx:Math.max(0,Math.min(2,Math.floor(x/RW))),cy:Math.max(0,Math.min(2,Math.floor(y/RW)))}; }
+function regionIdx(x,y){ const r=regionAt(x,y); return r.cy*3+r.cx; }
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function spawnWorld(){
+nodes=[];enemies=[];critters=[];
+for(const reg of REGIONS){
+  const ox=(reg.id%3)*RW, oy=Math.floor(reg.id/3)*RW;
+  const kinds=reg.id===1?["moonleaf","nectar","moonseed","wood"]:reg.res.concat(["wood"]);
+  for(let i=0;i<14;i++) nodes.push({id:"n"+reg.id+"_"+i,x:ox+rnd(90,RW-90),y:oy+rnd(90,RW-90),kind:kinds[i%kinds.length],region:reg.id,alive:true});
+  for(let i=0;i<5;i++) enemies.push({id:"e"+reg.id+"_"+i,x:ox+rnd(130,RW-130),y:oy+rnd(130,RW-130),name:reg.name+" spirit",tier:reg.tier,hp:18+reg.tier*12,mhp:18+reg.tier*12,alive:true,aggro:false});
+  for(let i=0;i<3;i++) critters.push({id:"c"+reg.id+"_"+i,x:ox+rnd(110,RW-110),y:oy+rnd(110,RW-110),type:reg.critters[i%reg.critters.length],alive:true});
+}
+enemies.push({id:"boss",x:8*RW+RW/2,y:2*RW+RW/2,name:"Void Guardian",tier:9,hp:400,mhp:400,alive:true,boss:true,aggro:false});
+for(const e of enemies){ e.hx=e.x; e.hy=e.y; }
+}
+const HEARTH={x:1500+RW/2-170,y:750+RW/2}, CAULDRON={x:1500+RW/2+150,y:750+RW/2-50};
+function plotPos(i){ return {x:1500+RW/2-60+(i%4)*75,y:750+RW/2+130+Math.floor(i/4)*65}; }
+function structPos(i){ return {x:1500+RW/2-210+i*140,y:750+RW/2-150}; }
+/* ---------------- UI helpers ---------------- */
+const $=id=>document.getElementById(id);
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; $("toasts").appendChild(t); setTimeout(()=>t.remove(),3100); }
+function refreshHUD(){
+$("hpFill").style.width=Math.max(0,S.hp/maxHP()*100)+"%";
+$("mpFill").style.width=Math.max(0,S.mp/maxMP()*100)+"%";
+$("xpFill").style.width=(S.xp/xpNeed()*100)+"%";
+$("hplabel").textContent="❤️ HP "+Math.ceil(S.hp)+"/"+maxHP();
+$("mplabel").textContent="💙 Magick "+Math.floor(S.mp)+"/"+maxMP();
+$("xplabel").textContent="⭐ XP "+S.xp+"/"+xpNeed();
+$("levellabel").textContent="Lv "+S.lvl+" "+(S.form==="lunar"?"🌙 Panther":S.form==="solar"?"☀️ Jaguar":"🐾 Kitten");
+$("coinlabel").textContent="🪙 "+S.coins;
+$("arealabel").textContent=REGIONS[regionIdx(S.x,S.y)].name;
+}
+function grantXP(n){
+S.xp+=n; let lv=false;
+while(S.xp>=xpNeed()&&S.lvl<50){ S.xp-=xpNeed(); S.lvl++; S.sp++; S.hp=maxHP(); S.mp=maxMP(); lv=true;
+  toast("⭐ LEVEL "+S.lvl+"! You got a sparkle point — tap ✨Grow to use it!"); }
+if(lv){ sfx("levelup"); for(let i=0;i<14;i++) particles.push({x:S.x+rnd(-30,30),y:S.y+rnd(-40,10),vx:rnd(-50,50),vy:rnd(-120,-40),life:1,col:"#ffd97a"}); }
+if(S.lvl>=50) $("evoSection").style.display="block";
+}
+function addItem(k,n){ S.inv[k]=(S.inv[k]||0)+n; }
+function grantCoins(n,why){ n=Math.round(n); if(n<=0) return; S.coins+=n;
+  if(why) toast("🪙 +"+n+" coins"+(why?" — "+why:"")+"!");
+  spawnParticles(S.x,S.y-10,"#ffd97a",5); save(); }
+function hasCost(cost){ for(const k in cost) if((S.inv[k]||0)<cost[k]) return false; return true; }
+function payCost(cost){ for(const k in cost) S.inv[k]-=cost[k]; }
+function costStr(cost){ return Object.entries(cost).map(([k,v])=>v+" "+ITEMS[k].icon).join("  "); }
+function spawnParticles(x,y,col,n){ for(let i=0;i<n;i++) particles.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:rnd(-60,60),vy:rnd(-90,10),life:.8,col}); }
+/* ---------------- tooltips (hover on mouse, long-press on touch) ---------------- */
+const tipEl=$("tooltip");
+let tipHideTimer=null;
+function showTip(el){
+const t=el.getAttribute("data-tip"); if(!t) return;
+clearTimeout(tipHideTimer);
+tipEl.textContent=t;
+tipEl.style.visibility="hidden"; tipEl.style.display="block";
+const r=el.getBoundingClientRect();
+const tw=tipEl.offsetWidth, th=tipEl.offsetHeight;
+let tx=r.left+r.width/2-tw/2, ty=r.top-th-10;
+if(ty<8) ty=r.bottom+10;
+tx=Math.max(8,Math.min(innerWidth-tw-8,tx));
+ty=Math.max(8,Math.min(innerHeight-th-8,ty));
+tipEl.style.left=tx+"px"; tipEl.style.top=ty+"px"; tipEl.style.visibility="visible";
+}
+function hideTip(){ tipEl.style.display="none"; }
+document.addEventListener("mouseover",e=>{ const el=e.target.closest("[data-tip]"); if(el) showTip(el); });
+document.addEventListener("mouseout",e=>{ if(e.target.closest("[data-tip]")) hideTip(); });
+let longPressTimer=null;
+document.addEventListener("touchstart",e=>{ const el=e.target.closest("[data-tip]"); if(!el) return;
+longPressTimer=setTimeout(()=>showTip(el),420); },{passive:true});
+document.addEventListener("touchend",()=>{ clearTimeout(longPressTimer);
+if(tipEl.style.display==="block"){ tipHideTimer=setTimeout(hideTip,2200); } },{passive:true});
+document.addEventListener("touchmove",()=>clearTimeout(longPressTimer),{passive:true});
+document.addEventListener("pointerdown",()=>{ if(tipEl.style.display==="block"&&!e0IsUI()) hideTip(); });
+function e0IsUI(){ return false; }
+/* ---------------- panels ---------------- */
+function showPanel(id){
+sfx("click");
+$("btnNews").classList.remove("pulse");
+document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+$(id).style.display="block";
+if(id==="invPanel") renderInv();
+if(id==="cauldronPanel") renderCauldron();
+if(id==="critterPanel") renderCritters();
+if(id==="kingdomPanel") renderKingdom();
+if(id==="questPanel") renderQuests();
+if(id==="skillPanel") renderSkills();
+if(id==="mapPanel") renderMap();
+if(id==="coinPanel") renderShop();
+if(id==="settingsPanel") renderSettings();
+}
+document.querySelectorAll(".ubtn").forEach(b=>b.onclick=()=>showPanel(b.dataset.panel));
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{sfx("click");document.querySelectorAll(".panel").forEach(p=>p.style.display="none");});
+function renderInv(){
+let h=""; const items=Object.keys(S.inv).filter(k=>S.inv[k]>0);
+if(!items.length) h="<div class='row'>Your bag is empty. Tap glowing plants in the wilds to gather things!</div>";
+for(const k of items){ const it=ITEMS[k]; if(!it) continue;
+  const btn=it.use?"<button class=\"abtn\" onclick=\"useItem('"+k+"')\">Use ➜</button>":"";
+  h+="<div class=\"row\"><span>"+it.icon+" <b>"+it.n+"</b> ×"+S.inv[k]+"</span>"+btn+"</div>"; }
+$("invList").innerHTML=h;
+}
+window.useItem=function(k){
+const it=ITEMS[k];
+if(it.use==="heal50"){ S.hp=Math.min(maxHP(),S.hp+50); sfx("heal"); toast("🧪 Yum! +50 HP"); }
+else if(it.use==="mana45"){ S.mp=Math.min(maxMP(),S.mp+45); sfx("magic"); toast("⚗️ +45 Magick"); }
+else if(it.use==="xp100"){ grantXP(100); sfx("magic"); toast("🥛 +100 XP!"); }
+else if(it.use==="tame"){ tryTame(); return; }
+else return;
+S.inv[k]--; renderInv(); refreshHUD(); save();
+};
+function tryTame(){
+if(S.companions.length>=compCap()){ toast("Your friend roster is full! Build the Critter Sanctuary for more room."); return; }
+const c=critters.find(c=>c.alive&&dist(c,S)<85);
+if(!c){ toast("Walk up close to a cute critter first, then use your Charm!"); return; }
+if((S.inv.charm||0)<1){ toast("You need a Critter Charm! Brew one: 2🌿 + 1🍯 + 1🌀"); return; }
+S.inv.charm--; c.alive=false; c.tameDelay=45;
+const lv=compLevel(c.type)+1;
+S.companions.push({type:c.type,name:COMPTYPES[c.type].n,timer:0});
+S.stats.tamed++; grantXP(40); sfx("tame"); grantCoins(12,"a new friend!");
+if(lv>1) toast("💕 "+COMPTYPES[c.type].n+" joined AND leveled up to Lv "+lv+"! Gifts come faster!");
+else toast("🔮 Hooray! "+COMPTYPES[c.type].n+" is now your friend!");
+renderInv(); save();
+}
+function renderCauldron(){
+const inSanct=regionIdx(S.x,S.y)===1;
+$("cauldronNote").textContent=inSanct?"The cauldron bubbles happily. Pick a recipe:":"⚠️ The cauldron lives in Moonroot Sanctuary (middle of the map). Walk home to brew!";
+let help="";
+if(!S.cauldronSeen){
+help="<div class=\"infobox\"><b>🫖 How Brewing Works</b><ol style=\"padding-left:18px; margin-top:6px; line-height:1.6;\">"+
+"<li><b>Gather</b> — walk around the world and tap glowing plants to pick ingredients.</li>"+
+"<li><b>Find ingredients</b> — 🌿 Moonleaf grows almost everywhere; 🍄 Glowcaps love Fernwhisper Woods &amp; Mosswater Marsh; 🍯 Wild nectar grows in Moonroot Sanctuary &amp; Mosswater Marsh; 🌀 Wild essence drops when you defeat spirits in battle; 💎 crystals &amp; 🪨 ore come from Sunstone Ridge and beyond.</li>"+
+"<li><b>Brew</b> — come back to this cauldron in Moonroot Sanctuary (home 🏠), pick a recipe and tap <b>Brew ✨</b>. Every brew earns you XP too!</li>"+
+"<li><b>Use</b> — open your 🎒 Bag and tap <b>Use ➜</b> to enjoy your potion.</li></ol>"+
+"<div class=\"small\" style=\"margin-top:6px;\">💡 Tip: your 🐾 Pals bring you free ingredients all the time — brew recipes to help them grow strong!</div></div>";
+S.cauldronSeen=true; save();
+}
+let h=help;
+for(const r of RECIPES){ const ok=inSanct&&hasCost(r.cost);
+  h+="<div class=\"row\"><span>"+ITEMS[r.out].icon+" <b>"+ITEMS[r.out].n+"</b><br><span class=\"small\">Needs: "+costStr(r.cost)+"<br>"+r.desc+"</span></span>"+
+  "<button class=\"abtn\" "+(ok?"":"disabled")+" onclick=\"brew('"+r.out+"')\">Brew ✨</button></div>"; }
+$("recipeList").innerHTML=h;
+}
+window.brew=function(out){
+if(regionIdx(S.x,S.y)!==1){ toast("Walk to Moonroot Sanctuary to brew!"); return; }
+const r=RECIPES.find(r=>r.out===out);
+if(!hasCost(r.cost)){ toast("Not enough ingredients — go gather more!"); return; }
+payCost(r.cost); addItem(out,1); S.stats.brewed++; grantXP(24); sfx("brew"); grantCoins(6+Math.floor(Object.values(r.cost).reduce((a,b)=>a+b,0)/2),"brewing");
+toast("✨ You brewed a "+ITEMS[out].n+"! (+24 XP)"); renderCauldron(); save();
+};
+function teamBonusRows(){
+let rows=[],hp=0;
+for(const t in COMPTYPES){ const lv=compLevel(t); if(!lv) continue;
+  const parts=["+"+((lv-1)*10)+"% gift speed"];
+  if(t==="bunny") parts.push("+"+((lv-1)*2)+"% heal speed"+(lv>=5?" & +15 max HP":""));
+  if(t==="moth") parts.push("+"+((lv-1)*3)+"% magick regen"+(lv>=5?" & cheaper Bolt":""));
+  if(t==="turtle") parts.push("−"+Math.round(Math.min(0.35,0.10+lv*0.05)*100)+"% damage taken");
+  if(t==="fox") parts.push("+"+((lv-1)*3)+"% plant regrow"+(lv>=5?" & +1 item/gather":""));
+  rows.push(CRITINFO[t].emoji+" "+COMPTYPES[t].n+" (Lv "+lv+"): "+parts.join(", "));
+  if(lv>=5) hp+=15; }
+return {rows,hp};
+}
+function renderCritters(){
+let h="";
+for(const t in COMPTYPES){ const info=CRITINFO[t], ct=COMPTYPES[t], lv=compLevel(t);
+  if(lv===0){
+    h+="<div class=\"row\"><span class=\"small\" style=\"opacity:.65;\">"+info.emoji+" <b>???</b> — a wild "+ct.n+" is waiting to be befriended.<br><span class=\"small\">Find one in: "+info.regions+". Brew a 🔮 charm, then tap the critter.</span></span></div>";
+  } else {
+    const iv=compInterval(t);
+    const extra=(lv-1)>0?"<br><span class=\"small\">⭐ "+(lv-1)+" level-up"+((lv-1)>1?"s":"")+" — gifts every "+iv+"s (faster than the 45s start!)</span>":"";
+    let perk;
+    if(lv>=3) perk="<br><span class=\"small\" style=\"color:#8affc1;\">✨ ACTIVE: "+info.perk+"</span>";
+    else perk="<br><span class=\"small\">Catch "+(3-lv)+" more "+info.emoji+"'s to unlock the Lv 3 power!</span>";
+    if(lv>=5) perk+="<br><span class=\"small\" style=\"color:#ffd97a;\">🌟 SUPER: "+info.perk5+"</span>";
+    else perk+="<br><span class=\"small\">Reach Lv 5 for a "+info.emoji+" SUPER-power!</span>";
+    h+="<div class=\"row\"><div class=\"critterhead\"><span class=\"em\">"+info.emoji+"</span><span><b>"+ct.n+" — Lv "+lv+"</b><br><span class=\"small\">"+info.role+"</span>"+extra+perk+"</span></div></div>";
+  } }
+$("critterList").innerHTML=h;
+const tb=teamBonusRows();
+$("teamBonus").innerHTML="<b>⭐ Team Bonus</b> — what your pals add up to right now:<br>"+
+ (tb.rows.length?tb.rows.map(r=>"• "+r).join("<br>"):"<span class=\"small\">No pals yet! Befriend a critter to start earning bonuses — every pal adds power, even before Lv 3.</span>")+
+ (tb.hp?"<br><b style=\"color:#ff8aa8;\">❤️ +"+tb.hp+" bonus max HP</b> from Lv 5 super-healers":"");
+}
+function renderKingdom(){
+let g="";
+for(let i=0;i<S.plots.length;i++){ const p=S.plots[i]; let label,btn;
+  if(p.t==="empty"){ label="🟤 Empty plot"; btn="<button class=\"abtn\" onclick=\"plant("+i+")\">Plant 🌰</button>"; }
+  else if(p.t==="growing"){ const el=(Date.now()-p.start)/1000; label="🌱 Growing… "+Math.min(30,Math.floor(el))+"/30s"; btn=""; }
+  else { label="🌸 Ready!"; btn="<button class=\"abtn\" onclick=\"harvest("+i+")\">Harvest</button>"; }
+  g+="<div class=\"row\"><span>"+label+"</span>"+btn+"</div>"; }
+$("gardenList").innerHTML=g;
+let b="";
+for(const bd of BUILDS){ const built=S.structures.includes(bd.id);
+  b+="<div class=\"row\"><span><b>"+bd.n+"</b><br><span class=\"small\">Needs: "+costStr(bd.cost)+"<br>"+bd.desc+"</span></span>"+
+  (built?"<span>✅ Built!</span>":"<button class=\"abtn\" "+(hasCost(bd.cost)?"":"disabled")+" onclick=\"build('"+bd.id+"')\">Build 🔨</button>")+"</div>"; }
+$("buildList").innerHTML=b;
+$("compCount").textContent=S.companions.length; $("compCap").textContent=compCap();
+let cl="";
+if(!S.companions.length) cl="<div class='row small'>No friends yet! Brew a Critter Charm 🔮 and use it near a cute critter. Tap 🐾 Pals to see all your options!</div>";
+for(const c of S.companions){ const ct=COMPTYPES[c.type];
+  cl+="<div class=\"row\"><span>"+CRITINFO[c.type].emoji+" "+c.name+" <span class=\"small\">Lv "+compLevel(c.type)+"</span></span><span class=\"small\">Brings "+ITEMS[ct.res].icon+" every "+compInterval(c.type)+"s 💕</span></div>"; }
+$("compList").innerHTML=cl;
+}
+window.plant=function(i){
+if((S.inv.moonseed||0)<1){ toast("You need a Moonseed 🌰 — find them in the wilds or finish quests!"); return; }
+if(regionIdx(S.x,S.y)!==1){ toast("The garden is in Moonroot Sanctuary — open the Map 🗺 to go home!"); return; }
+S.inv.moonseed--; S.plots[i]={t:"growing",start:Date.now()}; sfx("pop"); toast("🌱 Planted! Check back in 30 seconds."); renderKingdom(); save();
+};
+window.harvest=function(i){
+const p=S.plots[i];
+if(p.t==="ready"){ addItem("moonleaf",3); addItem("moonseed",1); S.stats.harvested++; grantXP(25); sfx("pop");
+  toast("🌸 Harvested 3 Moonleaf + 1 Moonseed back! (+25 XP)"); }
+else if(p.t==="growing"&&(Date.now()-p.start)/1000>=30){ p.t="ready"; }
+renderKingdom(); save();
+};
+window.build=function(id){
+const bd=BUILDS.find(b=>b.id===id);
+if(S.structures.includes(id)) return;
+if(regionIdx(S.x,S.y)!==1){ toast("Building happens in Moonroot Sanctuary!"); return; }
+if(!hasCost(bd.cost)){ toast("Gather more stuff first — check the costs!"); return; }
+payCost(bd.cost); S.structures.push(id); S.stats.built++;
+if(id==="workshop"){ S.plots.push({t:"empty",start:0}); S.plots.push({t:"empty",start:0}); }
+if(id==="ward") S.hp+=25;
+grantXP(50); sfx("build"); grantCoins(25,"a grand build!"); toast("🏰 You built the "+bd.n+"! Amazing!"); renderKingdom(); save();
+};
+function renderQuests(){
+let h="";
+for(const q of QUESTS){
+  const p=Math.min(q.goal,q.prog(S)), done=p>=q.goal, claimed=S.claimed[q.id];
+  const btn=claimed?"<span class='small'>✅ Done!</span>":(done?"<button class=\"abtn\" onclick=\"claim('"+q.id+"')\">Claim 🎁</button><span class='small'>"+p+"/"+q.goal+"</span>":"<span class='small'>"+p+"/"+q.goal+"</span>");
+  const rew=[]; if(q.rew.xp) rew.push(q.rew.xp+" XP"); if(q.rew.moonseed) rew.push(q.rew.moonseed+" seeds"); if(q.rew.ore) rew.push("treasure!"); if(!rew.length) rew.push("Special!");
+  h+="<div class=\"row\"><span><b>"+q.n+"</b><br><span class=\"small\">Reward: "+rew.join(" + ")+"</span></span>"+btn+"</div>";
+}
+$("questList").innerHTML=h; $("discCount").textContent=S.discovered.length;
+}
+window.claim=function(id){
+const q=QUESTS.find(q=>q.id===id);
+if(S.claimed[id]||q.prog(S)<q.goal) return;
+S.claimed[id]=true;
+if(q.rew.xp) grantXP(q.rew.xp);
+if(q.rew.moonseed) addItem("moonseed",q.rew.moonseed);
+grantCoins(10);
+if(q.rew.ore){ addItem("ore",q.rew.ore); addItem("crystal",q.rew.crystal); }
+sfx("levelup"); toast("📜 Quest complete: "+q.n+"! 🎉"); renderQuests(); save();
+};
+function renderSkills(){
+$("skLevel").textContent=S.lvl; $("skPoints").textContent=S.sp;
+const opts=[["dmg","🗡️ Sharper claws (+2 damage)"],["hp","❤️ Bigger heart (+12 max HP)"],["mp","💙 Deeper magic (+9 max magick)"],["heal","🌸 Kinder healing (+3 heal power)"]];
+let h="";
+for(const [k,label] of opts) h+="<div class=\"row\"><span>"+label+"<br><span class=\"small\">Used: "+S.skills[k]+" times</span></span>"+
+  "<button class=\"abtn\" "+(S.sp>0?"":"disabled")+" onclick=\"spend('"+k+"')\">+1 ✨</button></div>";
+$("skillBtns").innerHTML=h;
+if(S.lvl>=50&&!S.form){
+  const l=S.affinity.lunar,so=S.affinity.solar;
+  const rec=l>so?"You've been using lots of magic — the 🌙 Lunar Panther might suit you!":so>l?"You love gathering and building — the ☀️ Solar Jaguar might suit you!":"Both paths are wonderful. Choose your heart!";
+  $("evoDesc").textContent=rec+" (This choice is permanent and gives +5 sparkle points.)";
+  $("evoSection").style.display="block";
+}
+}
+window.spend=function(k){ if(S.sp<1) return; S.sp--; S.skills[k]++; sfx("magic"); renderSkills(); refreshHUD(); save(); };
+$("btnLunar").onclick=()=>evolve("lunar");
+$("btnSolar").onclick=()=>evolve("solar");
+function evolve(form){
+if(S.form||S.lvl<50) return;
+S.form=form; S.sp+=5; sfx("discover");
+toast(form==="lunar"?"🌙 WOW! You are the LUNAR PANTHER! Shadow-Step dash unlocked!":"☀️ WOW! You are the SOLAR JAGUAR! Solar-Pounce unlocked!");
+$("evoSection").style.display="none"; refreshHUD(); save();
+for(let i=0;i<24;i++) particles.push({x:S.x+rnd(-40,40),y:S.y+rnd(-50,10),vx:rnd(-70,70),vy:rnd(-140,-30),life:1.2,col:form==="lunar"?"#b48aff":"#ffd97a"});
+}
+const SHOP=[
+{id:"moonseed",n:"Moonseed ×3",icon:"🌰",cost:8,give:s=>{addItem("moonseed",3);},desc:"Seeds for your garden plots"},
+{id:"charm",n:"Critter Charm",icon:"🔮",cost:14,give:s=>{addItem("charm",1);},desc:"Befriend a wild critter with this"},
+{id:"healbrew",n:"Healing Brew",icon:"🧪",cost:10,give:s=>{addItem("healbrew",1);},desc:"A ready-made +50 HP potion"},
+{id:"manaelixir",n:"Mana Elixir",icon:"⚗️",cost:10,give:s=>{addItem("manaelixir",1);},desc:"A ready-made +45 magick potion"},
+{id:"skill",n:"Sparkle Point",icon:"✨",cost:40,give:s=>{S.sp++;},desc:"A bonus point for ✨Grow (no level-up needed!)"},
+{id:"plot",n:"Garden Plot",icon:"🟫",cost:30,give:s=>{if(regionIdx(S.x,S.y)!==1){toast("The garden is in Moonroot Sanctuary — come home 🏠 to add a plot!");return false;} S.plots.push({t:"empty",start:0});return true;},desc:"One extra garden plot (plant it at home 🏠)"},
+];
+function renderShop(){
+$("coinBalance").textContent="🪙 "+S.coins;
+let h="";
+for(const it of SHOP){
+  h+="<div class=\"row\" data-tip=\""+it.desc+"\"><span>"+it.icon+" <b>"+it.n+"</b><br><span class=\"small\">"+it.desc+"</span></span>"+
+  "<button class=\"abtn\" "+(S.coins>=it.cost?"":"disabled")+" onclick=\"buyItem('"+it.id+"')\">🪙 "+it.cost+"</button></div>"; }
+$("shopList").innerHTML=h;
+}
+window.buyItem=function(id){
+const it=SHOP.find(x=>x.id===id); if(!it) return;
+if(S.coins<it.cost){ toast("Not enough coins yet — you need 🪙 "+it.cost+". Keep exploring!"); return; }
+const ok=it.give(S); if(ok===false) return;
+S.coins-=it.cost; sfx("pop"); toast("🪙 Bought "+it.n+"!");
+renderShop(); refreshHUD(); save();
+};
+function renderMap(){
+let h="";
+for(const r of REGIONS){ const disc=S.discovered.includes(r.id);
+  h+="<div class=\"mapcell "+(disc?"":"undiscovered")+" "+(r.id===1?"home":"")+"\" data-tip=\""+(disc?(r.id===1?"🏠 Home — tap to warp straight to your cauldron, hearth and garden!":"Tap to quick-travel to "+r.name+"!"):"You haven't found this place yet — walk there to discover it!")+"\" onclick=\"travel("+r.id+")\">"+(r.id===1?"🏠":disc?"🌍":"❓")+" "+(disc?r.name:"???")+"<br><span class=\"small\">"+(disc?(r.id===1?"Home sweet home":"Safe to visit"):"Not explored yet")+"</span></div>"; }
+$("mapgrid").innerHTML=h;
+}
+window.travel=function(id){
+if(!S.discovered.includes(id)){ toast("Explore that place on foot first to unlock quick travel!"); return; }
+S.x=(id%3)*RW+RW/2; S.y=Math.floor(id/3)*RW+RW/2; pending=null; sfx("travel");
+document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+toast("🗺 Welcome to "+REGIONS[id].name+"!"); save();
+};
+function renderSettings(){
+$("btnSfx").textContent=AudioSys.muted?"Off":"On";
+$("btnMusic").textContent=AudioSys.musicOn?"On":"Off";
+$("btnAuto").textContent=S.autoBattle?"On":"Off";
+$("changelogList").innerHTML=CHANGELOG.map(([v,d])=>"<div class=\"row\"><span><b>"+v+"</b><br><span class=\"small\">"+d+"</span></span></div>").join("");
+}
+$("btnSfx").onclick=()=>{ audioInit(); AudioSys.muted=!AudioSys.muted; if(!AudioSys.muted) sfx("click"); renderSettings(); };
+$("btnMusic").onclick=()=>{ audioInit(); AudioSys.musicOn=!AudioSys.musicOn; renderSettings(); };
+$("btnAuto").onclick=()=>{ S.autoBattle=!S.autoBattle; sfx("click"); toast(S.autoBattle?"⚔️ Auto-battle ON — Kitty swings all by herself!":"⚔️ Auto-battle off — press Claw 🗡️ to fight!"); renderSettings(); save(); };
+$("btnSaveNow").onclick=()=>{ save(); sfx("click"); toast("💾 Game saved!"); };
+$("btnNewGame").onclick=()=>{ if(confirm("Start a brand new adventure? Your current save will be erased.")){ S=defaultState(); save(); toast("🐾 A new adventure begins!"); setTimeout(showTutorial,400); } };
+/* ---------------- first-time tutorial ---------------- */
+const TUTSTEPS=[
+{t:"👋 Welcome, Kitty K!",m:"This is your joystick. Drag it to walk Kitty around the Mystic Wilds!",el:"joybase"},
+{t:"🫖 Potion Time!",m:"Tap the glowing CAULDRON in Moonroot Sanctuary — or this Brew button — to cook up potions!",el:'[data-panel="cauldronPanel"]'},
+{t:"🏰 Your Kingdom!",m:"Open Kingdom to plant a Moonseed 🌰 in your garden and build cozy things!",el:'[data-panel="kingdomPanel"]'},
+{t:"🐾 Critter Pals!",m:"Befriend cute critters with a charm — they bring you gifts, and catching the same kind twice levels it up! Open 🐾 Pals to see them.",el:'[data-panel="critterPanel"]'},
+{t:"🗺 A Big World!",m:"Walk to new places to fill your map. Discovered places become quick-travel spots!",el:'[data-panel="mapPanel"]'},
+{t:"✋ Tap & Discover!",m:"Tap plants, critters and landmarks — or press Do! — to gather and interact. Have fun! 🎉",el:"btnInteract"},
+];
+function showTutorial(){
+if(S.tutorialStep>=TUTSTEPS.length) return;
+const step=TUTSTEPS[S.tutorialStep];
+const target=document.querySelector(typeof step.el==="string"?step.el:"#"+step.el);
+$("tutTitle").textContent=step.t; $("tutText").textContent=step.m;
+$("tutorial").style.display="block";
+if(!target){ positionTutBubble({left:innerWidth/2-20,top:innerHeight/2-20,width:40,height:40}); return; }
+const r=target.getBoundingClientRect();
+const pad=8, ring=$("tutRing");
+ring.style.display="block";
+ring.style.left=(r.left-pad)+"px"; ring.style.top=(r.top-pad)+"px";
+ring.style.width=(r.width+pad*2)+"px"; ring.style.height=(r.height+pad*2)+"px";
+positionTutBubble(r);
+}
+function positionTutBubble(r){
+const b=$("tutBubble"); b.style.visibility="hidden"; $("tutorial").style.display="block";
+b.style.left="0px"; b.style.top="0px";
+const bw=b.offsetWidth, bh=b.offsetHeight;
+let bx=r.left+r.width/2-bw/2, by=r.bottom+16;
+if(by+bh>innerHeight-10) by=Math.max(10,r.top-bh-16);
+bx=Math.max(10,Math.min(innerWidth-bw-10,bx));
+by=Math.max(10,Math.min(innerHeight-bh-10,by));
+b.style.left=bx+"px"; b.style.top=by+"px"; b.style.visibility="visible";
+}
+function tutAdvance(){ sfx("pop"); S.tutorialStep++; save();
+if(S.tutorialStep>=TUTSTEPS.length){ $("tutorial").style.display="none";
+  toast("🌟 You're ready, Kitty K! The Mystic Wilds are full of magic — go explore!"); }
+else showTutorial(); }
+$("tutNext").onclick=tutAdvance;
+$("tutSkip").onclick=()=>{ S.tutorialStep=TUTSTEPS.length; save(); $("tutorial").style.display="none"; };
+/* ---------------- input ---------------- */
+const keys={};
+addEventListener("keydown",e=>{ keys[e.key.toLowerCase()]=true;
+if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault();
+audioInit(); });
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
+let joy={active:false,dx:0,dy:0};
+const jb=$("joybase"),knob=$("joyknob");
+function joyHandle(t){ const r=jb.getBoundingClientRect();
+let dx=(t.clientX-(r.left+r.width/2))/(r.width/2), dy=(t.clientY-(r.top+r.height/2))/(r.height/2);
+const m=Math.hypot(dx,dy); if(m>1){dx/=m;dy/=m;}
+joy.dx=dx; joy.dy=dy; knob.style.left=(35+dx*33)+"px"; knob.style.top=(35+dy*33)+"px"; }
+jb.addEventListener("touchstart",e=>{joy.active=true;joyHandle(e.touches[0]);e.preventDefault();audioInit();},{passive:false});
+jb.addEventListener("touchmove",e=>{if(joy.active){joyHandle(e.touches[0]);e.preventDefault();}},{passive:false});
+jb.addEventListener("touchend",()=>{joy.active=false;joy.dx=joy.dy=0;knob.style.left="35px";knob.style.top="35px";});
+let pending=null;
+const canvas=$("game"),ctx=canvas.getContext("2d");
+function resize(){ const dpr=window.devicePixelRatio||1; canvas.width=Math.max(1,Math.floor(innerWidth*dpr)); canvas.height=Math.max(1,Math.floor(innerHeight*dpr)); canvas.style.width=innerWidth+"px"; canvas.style.height=innerHeight+"px"; }
+addEventListener("resize",resize); resize();
+canvas.addEventListener("pointerdown",e=>{
+if(e.target!==canvas) return; audioInit();
+const wx=e.clientX/(window.devicePixelRatio||1)+camX, wy=e.clientY/(window.devicePixelRatio||1)+camY;
+let hit=null;
+const near=(o,r)=>Math.hypot(wx-o.x,wy-o.y)<r;
+const foes=enemies.filter(e=>e.alive);
+if(foes.some(o=>near(o,o.boss?60:34))) { const o=foes.find(o=>near(o,o.boss?60:34)); hit={x:o.x,y:o.y,act:()=>attack()}; }
+else if(critters.some(o=>o.alive&&near(o,30))){ const o=critters.find(o=>o.alive&&near(o,30)); hit={x:o.x,y:o.y,act:()=>tryTameNear(o)}; }
+else if(nodes.some(o=>o.alive&&near(o,28))){ const o=nodes.find(o=>o.alive&&near(o,28)); hit={x:o.x,y:o.y,act:()=>gatherNode(o)}; }
+else if(near(CAULDRON,40)) hit={x:CAULDRON.x,y:CAULDRON.y,act:()=>showPanel("cauldronPanel")};
+else if(near(HEARTH,40)) hit={x:HEARTH.x,y:HEARTH.y,act:()=>restHearth()};
+else if(S.plots.some((p,i)=>near(plotPos(i),32))){ const i=S.plots.findIndex((p,i)=>near(plotPos(i),32)); hit={x:plotPos(i).x,y:plotPos(i).y,act:()=>tapPlot(i)}; }
+else if(S.structures.some((id,i)=>near(structPos(i),40))){ const i=S.structures.findIndex((id,i)=>near(structPos(i),40)); hit={x:structPos(i).x,y:structPos(i).y,act:()=>showPanel("kingdomPanel")}; }
+if(hit){ pending=hit; spawnParticles(hit.x,hit.y,"#ffd97a",3); }
+else pending={x:wx,y:wy,act:null};
+});
+$("btnInteract").onclick=()=>{ audioInit(); interact(); };
+$("btnClaw").onclick=()=>{ audioInit(); attack(); };
+$("btnBolt").onclick=()=>{ audioInit(); castBolt(); };
+$("btnHeal").onclick=()=>{ audioInit(); castHeal(); };
+addEventListener("keydown",e=>{
+const k=e.key.toLowerCase();
+if(k===" "||k==="e") interact();
+if(k==="q") attack();
+if(k==="f") castBolt();
+if(k==="h") castHeal();
+});
+/* ---------------- tap actions ---------------- */
+function tapPlot(i){
+const p=S.plots[i];
+if(p.t==="empty") plant(i);
+else if(p.t==="ready") harvest(i);
+else toast("🌱 Still growing — give it 30 seconds!");
+}
+function tryTameNear(c){
+if(!c.alive){ toast("That friend is already in your kingdom! 💕"); return; }
+if((S.inv.charm||0)>0&&S.companions.length<compCap()) tryTame();
+else if(S.companions.length<compCap()) toast("You need a Critter Charm 🔮 — brew one at the Cauldron!");
+else toast("Your friend roster is full! Build the Critter Sanctuary 🏰.");
+}
+function restHearth(){ S.hp=maxHP(); S.mp=maxMP(); sfx("heal"); toast("🔥 The warm hearth fills you with cozy energy! Fully restored."); refreshHUD(); }
+/* ---------------- combat ---------------- */
+let clawCD=0, bossToastCD=0;
+function clawRange(){ return 65+(S.form?18:0); }
+function playerDmg(){ return (8+S.lvl+S.skills.dmg*2+S.skills.heal)*(S.form==="solar"?1.4:1); }
+function nearestFoe(){
+let best=null,bd=1e9;
+for(const e of enemies){ if(!e.alive) continue;
+  if(e.boss&&!S.form&&S.lvl<50) continue;
+  const d=dist(e,S); if(d<bd){bd=d;best=e;} }
+return {foe:best,dist:bd};
+}
+function attack(auto){
+if(clawCD>0) return; clawCD=0.55;
+const range=clawRange(); let hit=false;
+for(const e of enemies){ if(!e.alive) continue;
+  if(e.boss&&!S.form){
+    if(!auto||bossToastCD<=0){ toast("The Void Guardian is too big for a little kitten! Reach Lv 50 in ✨Grow first!"); bossToastCD=3; }
+    continue; }
+  if(dist(e,S)<range+(e.boss?20:0)){ e.hp-=playerDmg(); e.aggro=true; hit=true;
+   const dir=Math.atan2(e.y-S.y,e.x-S.x);
+   for(let i=0;i<5;i++) particles.push({x:e.x-Math.cos(dir)*20+rnd(-8,8),y:e.y-Math.sin(dir)*20+rnd(-8,8),vx:Math.cos(dir)*60+rnd(-30,30),vy:Math.sin(dir)*60+rnd(-30,30),life:.5,col:"#ff8aa8"});
+   sfx("hit");
+   if(e.hp<=0) killEnemy(e); } }
+if(hit){ if(!auto) spawnParticles(S.x,S.y-14,"#ff8aa8",4); S.affinity.solar++; }
+refreshHUD();
+}
+function boltCost(){ return compLevel("moth")>=5?4:7; }
+function castBolt(){
+if(S.mp<boltCost()){ toast("Not enough magick (needs "+boltCost()+" 💙). Rest at the hearth 🔥 or wait a moment!"); return; }
+S.mp-=boltCost(); const dir=playerFacing();
+const mothLv=compLevel("moth");
+projectiles.push({x:S.x,y:S.y,vx:dir.x*400,vy:dir.y*400,life:1.4,dmg:(14+S.lvl*1.5)*(mothLv>=5?1.25:1)});
+S.affinity.lunar++; sfx("magic"); refreshHUD();
+}
+function castHeal(){
+if(S.mp<10){ toast("Not enough magick (needs 10 💙)."); return; }
+S.mp-=10;
+const amt=12+S.lvl+S.skills.heal*3+(S.form==="lunar"?10:0);
+S.hp=Math.min(maxHP(),S.hp+amt); S.affinity.lunar++;
+spawnParticles(S.x,S.y-20,"#8affc1",10); sfx("heal"); toast("🌸 +"+Math.round(amt)+" HP!"); refreshHUD();
+}
+let specialCD=0;
+function special(){
+if(!S.form||specialCD>0) return; specialCD=4;
+if(S.form==="lunar"){ const dir=playerFacing();
+  S.x=Math.max(20,Math.min(RW*3-20,S.x+dir.x*230));
+  S.y=Math.max(20,Math.min(RW*3-20,S.y+dir.y*230));
+  pending={x:S.x,y:S.y,act:null}; S.mp=Math.min(maxMP(),S.mp+3);
+  sfx("travel"); toast("🌙 Shadow Step!"); spawnParticles(S.x,S.y,"#b48aff",10);
+} else { const range=95;
+  for(const e of enemies){ if(e.alive&&dist(e,S)<range){ e.hp-=playerDmg()*2; e.stun=1.6; spawnParticles(e.x,e.y,"#ffd97a",8); if(e.hp<=0) killEnemy(e); } }
+  sfx("build"); toast("☀️ SOLAR POUNCE!"); }
+refreshHUD();
+}
+function killEnemy(e){
+e.alive=false; enemyTimers[e.id]=Date.now();
+addItem("essence",1); grantXP(20+13*e.tier); S.stats.kills++; grantCoins(e.boss?100:4+e.tier*2);
+spawnParticles(e.x,e.y,"#c9a2ff",10); sfx("pop");
+if(e.boss){ S.stats.bossKilled=true; sfx("discover"); grantXP(500);
+  toast("🌟 THE VOID GUARDIAN IS DEFEATED! The Mystic Wilds are safe, thanks to you! Keep playing — your kingdom awaits. 💖"); }
+save();
+}
+function playerFacing(){
+if(lastDir&&(lastDir.x||lastDir.y)) return lastDir;
+if(pending){ const dx=pending.x-S.x, dy=pending.y-S.y, m=Math.hypot(dx,dy)||1; return {x:dx/m,y:dy/m}; }
+return {x:0,y:1};
+}
+function interact(){
+if(S.form) special();
+const c=critters.find(c=>c.alive&&dist(c,S)<85);
+if(c&&(S.inv.charm||0)>0&&S.companions.length<compCap()){ tryTame(); return; }
+const n=nodes.find(n=>n.alive&&dist(n,S)<70);
+if(n){ gatherNode(n); return; }
+if(regionIdx(S.x,S.y)===1){
+  for(let i=0;i<S.plots.length;i++) if(dist(plotPos(i),S)<70){ tapPlot(i); return; }
+  if(dist(HEARTH,S)<90){ restHearth(); return; }
+  if(dist(CAULDRON,S)<90){ showPanel("cauldronPanel"); return; }
+}
+toast("Walk up to plants 🌿, the cauldron 🫖 or your garden 🌱 — or tap them!");
+}
+function gatherNode(n){
+if(!n.alive) return;
+n.alive=false; nodeTimers[n.id]=Date.now();
+let amt=S.structures.includes("workshop")?2:1;
+if(compLevel("fox")>=5) amt++;
+const kind=n.kind==="wood"?"spiritwood":n.kind;
+addItem(kind,amt); S.stats.gathered++;
+S.affinity[(kind==="ore"||kind==="spiritwood")?"solar":"lunar"]++;
+grantXP(10+8*REGIONS[n.region].tier); sfx("pop"); grantCoins(2+REGIONS[n.region].tier);
+spawnParticles(n.x,n.y,"#8affc1",6);
+toast("✨ Got "+amt+" "+ITEMS[kind].icon+" "+ITEMS[kind].n+"!");
+save();
+}
+/* ---------------- hints (kid-friendly) ---------------- */
+const HINTS=[
+["👋 Tap a glowing plant to gather it. Kitty will walk over and pick it!",s=>s.stats.gathered>=3],
+["🫖 Tap the big CAULDRON in Moonroot to brew a potion!",s=>s.stats.brewed>=1],
+["🌱 Open 🏰 Kingdom and plant a Moonseed in the garden!",s=>s.stats.harvested>=1],
+["🗺 Open the Map and explore somewhere new to discover it!",s=>s.discovered.length>=3],
+["🔮 Brew a Critter Charm, then tap a cute critter to befriend it!",s=>s.stats.tamed>=1],
+["🐾 Catch the same critter twice and watch it level up in 🐾 Pals!",s=>!Object.keys(COMPTYPES).some(t=>compLevel(t)>1)],
+["🪙 You earn coins for almost everything! Open the 🪙 Shop to spend them on potions, charms and garden plots.",s=>(s.stats.gathered>=2)],
+["📜 Open Quests to see fun things to do and claim prizes!",s=>s.discovered.length>=5],
+];
+let hintTimer=0;
+function maybeHint(dt){
+hintTimer+=dt;
+if(hintTimer>18){ hintTimer=0;
+  for(const [msg,cond] of HINTS){ if(!cond(S)){ toast("💡 "+msg); break; } } }
+}
+/* ---------------- game loop ---------------- */
+let mv={x:0,y:0},lastDir={x:0,y:0},camX=0,camY=0,last=performance.now(),saveTick=0;
+function update(dt){
+let mx=0,my=0;
+if(keys["w"]||keys["arrowup"]) my-=1;
+if(keys["s"]||keys["arrowdown"]) my+=1;
+if(keys["a"]||keys["arrowleft"]) mx-=1;
+if(keys["d"]||keys["arrowright"]) mx+=1;
+if(joy.active&&(joy.dx||joy.dy)){ mx=joy.dx; my=joy.dy; pending=null; }
+if(!mx&&!my&&pending){ const d=Math.hypot(pending.x-S.x,pending.y-S.y);
+  if(d<26){ if(pending.act) pending.act(); pending=null; }
+  else { mx=(pending.x-S.x)/d; my=(pending.y-S.y)/d; } }
+const speed=160+(S.form?30:0);
+if(mx||my){ const m=Math.hypot(mx,my)||1;
+  S.x=Math.max(15,Math.min(RW*3-15,S.x+mx/m*speed*dt));
+  S.y=Math.max(15,Math.min(RW*3-15,S.y+my/m*speed*dt));
+  mv={x:mx,y:my}; lastDir={x:mx/m,y:my/m}; } else mv={x:0,y:0};
+const ri=regionIdx(S.x,S.y);
+if(!S.discovered.includes(ri)){ S.discovered.push(ri); sfx("discover"); toast("🗺 DISCOVERED: "+REGIONS[ri].name+"! (+30 XP, 🪙 +15)"); grantXP(30); grantCoins(15); save(); }
+const mothLv=compLevel("moth");
+S.mp=Math.min(maxMP(),S.mp+dt*(2.2+(mothLv>=3?1:0)));
+if(compLevel("bunny")>=3) S.hp=Math.min(maxHP(),S.hp+dt*(compLevel("bunny")>=5?1.6:0.8));
+if(clawCD>0) clawCD-=dt;
+if(bossToastCD>0) bossToastCD-=dt;
+if(specialCD>0) specialCD-=dt;
+/* auto-battle: Kitty swings all by herself when a foe is within claw range */
+if(S.autoBattle){ const {foe,dist:fd}=nearestFoe();
+  if(foe&&fd<clawRange()+(foe.boss?20:0)) attack(true); }
+maybeHint(dt);
+const fLv=compLevel("fox"); const nRespawn=fLv>=5?7000:fLv>=3?15000:30000;
+for(const n of nodes){ if(!n.alive&&nodeTimers[n.id]&&Date.now()-nodeTimers[n.id]>nRespawn){ n.alive=true; delete nodeTimers[n.id]; } }
+for(const e of enemies){
+  if(!e.alive){ if(enemyTimers[e.id]&&Date.now()-enemyTimers[e.id]>45000){ e.alive=true; e.hp=e.mhp; delete enemyTimers[e.id]; } continue; }
+  const d=Math.hypot(e.x-S.x,e.y-S.y)||1;
+  const aggroR=e.boss?280:140;
+  if(d<aggroR&&!(e.boss&&!S.form)) e.aggro=true;
+  if(e.aggro&&d<aggroR*2.5){
+   if(e.stun>0){ e.stun-=dt; continue; }
+   const spd=e.boss?95:70;
+   e.x+=(S.x-e.x)/d*spd*dt; e.y+=(S.y-e.y)/d*spd*dt;
+   if(d<36){ const tLv=compLevel("turtle"); e.hitCD=(e.hitCD||0)-dt;
+    if(e.hitCD<=0){ e.hitCD=(tLv>=5?1.4:1.1);
+    let dmg=(4+e.tier*3)*(S.form==="solar"?0.7:1);
+    if(tLv>=5) dmg*=0.65; else if(tLv>=3) dmg*=0.8;
+    S.hp-=dmg; sfx("hurt"); spawnParticles(S.x,S.y,"#ff6a6a",5);
+    if(S.hp<=0){ S.hp=maxHP()/2; S.mp=maxMP()/2; S.x=1500+RW/2; S.y=750+RW/2; pending=null;
+     toast("💫 Kitty K curls up at home and wakes up feeling better. Everything you made is safe!"); } } }
+  } else if(Math.hypot(e.x-e.hx,e.y-e.hy)>60){ const d2=Math.hypot(e.hx-e.x,e.hy-e.y)||1;
+   e.x+=(e.hx-e.x)/d2*30*dt; e.y+=(e.hy-e.y)/d2*30*dt; }
+}
+for(const c of critters){ if(!c.alive&&c.tameDelay){ c.tameDelay-=dt; if(c.tameDelay<=0){ c.alive=true; delete c.tameDelay; } } }
+for(const comp of S.companions){ comp.timer=(comp.timer||0)+dt;
+  if(comp.timer>=compInterval(comp.type)){ comp.timer=0; const res=COMPTYPES[comp.type].res; addItem(res,1); sfx("pop");
+   toast(CRITINFO[comp.type].emoji+" "+comp.name+" brought you "+ITEMS[res].icon+"!"); } }
+for(const p of S.plots){ if(p.t==="growing"&&(Date.now()-p.start)/1000>=30){ p.t="ready"; } }
+for(const pr of projectiles){
+  pr.x+=pr.vx*dt; pr.y+=pr.vy*dt; pr.life-=dt;
+  for(const e of enemies){ if(e.alive&&Math.hypot(pr.x-e.x,pr.y-e.y)<28){ e.hp-=pr.dmg; e.aggro=true; pr.life=0;
+   spawnParticles(e.x,e.y,"#8ab4ff",6); sfx("hit"); if(e.hp<=0) killEnemy(e); break; } }
+}
+projectiles=projectiles.filter(p=>p.life>0);
+for(const p of particles){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt; }
+particles=particles.filter(p=>p.life>0);
+saveTick+=dt; if(saveTick>5){ saveTick=0; save(); }
+}
+function draw(){
+const w=canvas.width/(window.devicePixelRatio||1),h=canvas.height/(window.devicePixelRatio||1);
+ctx.setTransform(window.devicePixelRatio||1,0,0,window.devicePixelRatio||1,0,0);
+camX=S.x-w/2; camY=S.y-h/2;
+ctx.clearRect(0,0,w,h);
+const t=Date.now();
+for(const r of REGIONS){
+  const ox=(r.id%3)*RW-camX,oy=Math.floor(r.id/3)*RW-camY;
+  if(ox>w||ox+RW<0||oy>h||oy+RW<0) continue;
+  const rg=ctx.createLinearGradient(ox,oy,ox,oy+RW); rg.addColorStop(0,r.col); rg.addColorStop(1,"#0d1420");
+  ctx.fillStyle=rg; ctx.fillRect(ox,oy,RW,RW);
+  ctx.strokeStyle="#ffffff22"; ctx.lineWidth=1;
+  for(let gx=0;gx<=RW;gx+=150){ ctx.beginPath(); ctx.moveTo(ox+gx,oy); ctx.lineTo(ox+gx,oy+RW); ctx.stroke(); }
+  for(let gy=0;gy<=RW;gy+=150){ ctx.beginPath(); ctx.moveTo(ox,oy+gy); ctx.lineTo(ox+RW,oy+gy); ctx.stroke(); }
+  ctx.strokeStyle="#ffd97a55"; ctx.lineWidth=3; ctx.strokeRect(ox,oy,RW,RW);
+  ctx.fillStyle="#ffffffcc"; ctx.font="bold 18px sans-serif"; ctx.textAlign="center";
+  ctx.strokeStyle="rgba(0,0,0,.5)"; ctx.lineWidth=3; ctx.strokeText(r.name,ox+RW/2,oy+34);
+  ctx.fillText(r.name,ox+RW/2,oy+34); ctx.lineWidth=1;
+}
+const sx=x=>x-camX,sy=y=>y-camY;
+const f2=Math.floor(t/320)%2;
+function drawLabel(px,py,text){
+  ctx.font="bold 11px sans-serif"; ctx.textAlign="center";
+  ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.lineWidth=3; ctx.strokeText(text,px,py);
+  ctx.fillStyle="#ffe9b0"; ctx.fillText(text,px,py); ctx.lineWidth=1; }
+// sanctuary landmarks (sprite atlas)
+const hx=sx(HEARTH.x),hy=sy(HEARTH.y);
+if(hx>-80&&hx<w+80){ blit("hearth_"+f2,hx,hy,76);
+  ctx.fillStyle="#ffd97a"; ctx.font="bold 12px sans-serif"; ctx.fillText("🔥 Hearth",hx,hy+42); }
+const cx2=sx(CAULDRON.x),cy2=sy(CAULDRON.y);
+if(cx2>-80){ blit("cauldron_"+(1-f2),cx2,cy2,70);
+  ctx.fillStyle="#ffd97a"; ctx.font="bold 12px sans-serif"; ctx.fillText("🫖 Cauldron",cx2,cy2+44); }
+// garden plots
+S.plots.forEach((p,i)=>{ const pp=plotPos(i),px=sx(pp.x),py=sy(pp.y);
+  if(px<-40||px>w+40) return;
+  blit(p.t==="empty"?"plot_empty":p.t==="growing"?"plot_sprout":"plot_ready",px,py,54); });
+// structures
+S.structures.forEach((id,i)=>{ const sp2=structPos(i),px=sx(sp2.x),py=sy(sp2.y);
+  if(px<-70||px>w+70) return;
+  blit("struct_"+id,px,py,64);
+  ctx.fillStyle="#fffc"; ctx.font="10px sans-serif"; ctx.fillText(BUILDS.find(b=>b.id===id).n.split(" ")[0],px,py+42); });
+// resource nodes (with friendly name labels when Kitty is close)
+for(const n of nodes){ if(!n.alive) continue;
+  const px=sx(n.x),py=sy(n.y); if(px<-40||px>w+40||py<-40||py>h+40) continue;
+  const bob=Math.sin(t/350+n.x)*3;
+  blit("node_"+n.kind,px,py+bob,48);
+  if(dist(n,S)<170){ const it=ITEMS[n.kind==="wood"?"wood":n.kind];
+    drawLabel(px,py-32+bob,it.icon+" "+it.n); } }
+// friendly critters (with name labels when Kitty is close)
+for(const c of critters){ if(!c.alive) continue;
+  const px=sx(c.x),py=sy(c.y); if(px<-40||px>w+40||py<-40||py>h+40) continue;
+  const bob=Math.sin(t/300+c.x)*2.5;
+  blit("crit_"+c.type+"_"+(Math.floor(t/340+c.x)%2),px,py+bob,44);
+  if(dist(c,S)<170) drawLabel(px,py-30+bob,CRITINFO[c.type].emoji+" "+COMPTYPES[c.type].n); }
+// enemies + dynamic HP bars
+for(const e of enemies){ if(!e.alive) continue;
+  const px=sx(e.x),py=sy(e.y); if(px<-80||px>w+80||py<-80||py>h+80) continue;
+  const r=e.boss?36:15, bob=Math.sin(t/250+e.x)*2;
+  if(e.boss){ blit(Math.floor(t/450)%2?"foe_boss_1":"foe_boss",px,py+bob,96);
+   ctx.strokeStyle="rgba(180,138,255,"+(.6+.4*Math.sin(t/180))+")"; ctx.lineWidth=4;
+   ctx.beginPath(); ctx.arc(px,py+bob,40,0,7); ctx.stroke(); ctx.lineWidth=1;
+   ctx.fillStyle="#ffd97a"; ctx.font="bold 14px sans-serif"; ctx.fillText("Void Guardian 👁",px,py-r-14); }
+  else { blit("foe_"+Math.max(1,Math.min(8,e.tier)),px,py+bob,44); }
+  ctx.fillStyle="#0009"; ctx.fillRect(px-18,py-r-10,36,6);
+  ctx.fillStyle="#e0567a"; ctx.fillRect(px-18,py-r-10,36*Math.max(0,e.hp/e.mhp),6); }
+// companions visibly follow (up to 2 drawn)
+S.companions.slice(0,2).forEach((comp,i)=>{
+  const px=sx(S.x-34-i*26+Math.sin(t/380+i)*4),py=sy(S.y+28);
+  blit("crit_"+comp.type+"_"+(Math.floor(t/340+i)%2),px,py,30); });
+// projectiles & particles
+for(const pr of projectiles){ ctx.fillStyle="#8ab4ff"; ctx.shadowColor="#8ab4ff"; ctx.shadowBlur=12;
+  ctx.beginPath(); ctx.arc(sx(pr.x),sy(pr.y),7,0,7); ctx.fill(); ctx.shadowBlur=0; }
+for(const p of particles){ ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.col;
+  ctx.beginPath(); ctx.arc(sx(p.x),sy(p.y),3.5,0,7); ctx.fill(); }
+ctx.globalAlpha=1;
+// move marker
+if(pending){ ctx.strokeStyle="#ffd97a88"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(sx(pending.x),sy(pending.y),10+4*Math.sin(t/150),0,7); ctx.stroke(); ctx.lineWidth=1; }
+// KITTY K — sprite per form, walk/idle animation frames, grows with level
+const form=S.form||"kitten";
+const moving=(mv.x||mv.y)||pending;
+const frame=moving?Math.floor(t/200)%2:0;
+const ksize=(54+(S.lvl-1)*0.55)+(S.form?16:0);
+blit("kitty_"+form+"_"+frame,sx(S.x),sy(S.y),ksize);
+// interaction prompt
+let label="✋ Tap things to explore!";
+const nc=critters.find(c=>c.alive&&dist(c,S)<85);
+if(nc) label="✋ Tap the critter to befriend it!";
+else if(nodes.some(n=>n.alive&&dist(n,S)<70)) label="✋ Tap a glowing plant to gather it!";
+else if(regionIdx(S.x,S.y)===1) label="✋ Tap the cauldron, hearth or garden!";
+$("prompt").style.display="block"; $("prompt").textContent=label;
+}
+function loop(now){
+try{
+const dt=Math.min(0.05,(now-last)/1000); last=now;
+update(dt); draw(); refreshHUD();
+}catch(err){ console.error("Kitty K frame error:",err); }
+requestAnimationFrame(loop);
+}
+/* ---------------- keep saves safe on refresh/close ---------------- */
+addEventListener("beforeunload",()=>{ try{ save(); }catch(e){} });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ try{ save(); }catch(e){} } });
+/* ---------------- boot ---------------- */
+buildSprites();
+S=load();
+spawnWorld();
+if(S.hp>maxHP()) S.hp=maxHP();
+AudioSys.musicOn=true;
+toast("🐾 Welcome to the Mystic Wilds, Kitty K! Tap anywhere to begin your adventure.");
+if(S.seenVersion!==VERSION){ setTimeout(()=>{
+  toast("🎉 NEW in v2.4: Pocket Coins! Earn 🪙 everywhere and spend them in the Coin Shop. Tap 🎉 Game for details");
+  $("btnNews").classList.add("pulse");
+},900); S.seenVersion=VERSION; save(); }
+if(S.tutorialStep<TUTSTEPS.length) setTimeout(showTutorial,700);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
