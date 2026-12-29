@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>The Adventures of Kitty K — v2.4</title>
+<title>The Adventures of Kitty K — v2.5</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#0b0f14; font-family:'Segoe UI',system-ui,sans-serif; touch-action:none; user-select:none; }
@@ -25,7 +25,15 @@
   #rightbtns { display:grid; grid-template-columns:repeat(2,68px); gap:9px; pointer-events:auto; }
   #joybase { pointer-events:auto; width:120px; height:120px; border-radius:50%; background:#ffffff14; border:2px solid #ffffff30; position:relative; }
   #joyknob { position:absolute; width:50px; height:50px; border-radius:50%; background:linear-gradient(180deg,#ffe9b0,#c9a227); left:35px; top:35px; box-shadow:0 2px 8px #0008; }
-  #uibtns { position:fixed; top:70px; right:8px; z-index:6; display:flex; flex-direction:column; gap:7px; }
+  #uibtns { position:fixed; top:134px; right:8px; z-index:6; display:none; flex-direction:column; gap:7px; }
+  #uibtns.open { display:flex; }
+  #menuToggle { position:fixed; top:70px; right:8px; z-index:7; width:54px; height:54px; border-radius:16px; border:2px solid #ffd97a; background:linear-gradient(180deg,#c9a227,#8a6d1d); color:#1a1408; font-size:22px; font-weight:800; box-shadow:0 3px 10px #0009; }
+  #menuToggle:active { transform:scale(.94); }
+  #menuToggle .mlabel { display:block; font-size:9px; font-weight:800; }
+  body.pcMode .ubtn, body.pcMode .cbtn { width:auto; min-width:54px; padding:0 10px; border-radius:16px; }
+  body.pcMode .ubtn { width:96px; height:44px; }
+  .key { display:none; background:#ffd97a; color:#1a1408; border-radius:6px; font-size:10px; font-weight:800; padding:1px 5px; margin-left:4px; vertical-align:middle; }
+  body.pcMode .key { display:inline-block; }
   .ubtn { width:54px; height:54px; border-radius:14px; border:1px solid #ffd97a77; background:linear-gradient(180deg,#2a3850,#1a2330); color:#ffe9b0; font-size:10px; font-weight:700; box-shadow:0 2px 8px #0006; }
   .ubtn .big { font-size:19px; display:block; }
   .ubtn:active { background:#4a5c78; transform:scale(.94); }
@@ -79,8 +87,9 @@
   <div id="arealabel">Moonroot Sanctuary</div>
   <div id="levellabel">Lv 1 Kitten</div>
   <div id="coinlabel" data-tip="🪙 Pocket coins — earn them by gathering, brewing, taming, building and winning battles. Spend them in the 🪙 Coin Shop!">🪙 0</div>
-  <span class="verchip">v2.4 "Pocket Coins"</span>
+  <span class="verchip">v2.5 "Big World"</span>
 </div>
+<button id="menuToggle" data-tip="☰ Mini Menu — tap to open/close all your menus (Bag, Brew, Pals, Kingdom, Quests, Grow, Shop, Map, Game).">☰<span class="mlabel">MENU</span></button>
 <div id="uibtns">
   <button class="ubtn" data-panel="invPanel" data-tip="🎒 Bag — everything Kitty is carrying. Tap Use to drink potions!"><span class="big">🎒</span>Bag</button>
   <button class="ubtn" data-panel="cauldronPanel" data-tip="🫖 Brew — cook potions from plants and ingredients you gather. Cauldron lives in Moonroot Sanctuary!"><span class="big">🫖</span>Brew</button>
@@ -97,10 +106,10 @@
 <div id="controls">
   <div id="joybase" data-tip="🕹 Joystick — drag to walk Kitty around the Mystic Wilds! (On a keyboard: WASD or arrow keys.)"><div id="joyknob"></div></div>
   <div id="rightbtns">
-    <button class="cbtn" id="btnInteract" data-tip="✋ Do! — Kitty does the best thing nearby: gathers plants, befriends critters, brews, rests…">✋<br>Do!</button>
-    <button class="cbtn" id="btnClaw" data-tip="🗡️ Claw — swipe at enemies! With Auto-Battle ON, Kitty swings by herself whenever a foe gets close.">🗡️<br>Claw</button>
-    <button class="cbtn" id="btnBolt" data-tip="✨ Bolt — a magic spark that zooms at enemies (costs 7 💙 magick — only 4 with a Lv 5 🦋 pal!).">✨<br>Bolt</button>
-    <button class="cbtn" id="btnHeal" data-tip="🌸 Heal — restore Kitty's health with magic (costs 10 💙 magick).">🌸<br>Heal</button>
+    <button class="cbtn" id="btnInteract" data-tip="✋ Do! — Kitty does the best thing nearby: gathers plants, befriends critters, brews, rests. (Keyboard: E or Space)">✋<br>Do!<span class="key">E / Space</span></button>
+    <button class="cbtn" id="btnClaw" data-tip="🗡️ Claw — swipe at enemies! With Auto-Battle ON, Kitty swings by herself whenever a foe gets close. (Keyboard: Q)">🗡️<br>Claw<span class="key">Q</span></button>
+    <button class="cbtn" id="btnBolt" data-tip="✨ Bolt — a magic spark that zooms at enemies (costs 7 💙 magick — only 4 with a Lv 5 🦋 pal!). (Keyboard: F)">✨<br>Bolt<span class="key">F</span></button>
+    <button class="cbtn" id="btnHeal" data-tip="🌸 Heal — restore Kitty's health with magic (costs 10 💙 magick). (Keyboard: H)">🌸<br>Heal<span class="key">H</span></button>
   </div>
 </div>
 <!-- First-time tutorial overlay -->
@@ -144,9 +153,10 @@
   <div class="small">Places you've found become quick-travel spots. Tap one to go there!</div><div id="mapgrid"></div></div>
 <div class="panel" id="settingsPanel"><button class="close" data-close>✕</button>
   <h2>🎉 What's New</h2>
-  <div class="row"><span>Current version</span><span class="verchip">v2.4 "Pocket Coins"</span></div>
+  <div class="row"><span>Current version</span><span class="verchip">v2.5 "Big World"</span></div>
   <div id="changelogList"></div>
   <h2 style="margin-top:14px;">⚙️ Settings</h2>
+  <div class="row"><span>📱 Device style<br><span class="small">PC mode shows keyboard shortcuts (WASD walk · E do · Q claw · F bolt · H heal) and wider buttons. Mobile mode is big touch buttons.</span></span><button class="abtn" id="btnMode" data-tip="Switch between Mobile and PC controls.">📱 Mobile</button></div>
   <div class="row"><span>🔊 Sound effects</span><button class="abtn" id="btnSfx">On</button></div>
   <div class="row"><span>🎵 Music</span><button class="abtn" id="btnMusic">On</button></div>
   <div class="row"><span>⚔️ Auto-battle<br><span class="small">Kitty swings her claws all by herself when enemies get close — great for grown-up-free play!</span></span><button class="abtn" id="btnAuto" data-tip="Turn auto-battle on or off. Kitty still gets stronger when you press Claw yourself!">On</button></div>
@@ -155,9 +165,10 @@
 <div id="tooltip"></div>
 <script>
 "use strict";
-/* ================= THE ADVENTURES OF KITTY K — v2.4 "Pocket Coins" ================= */
-const VERSION="2.4";
+/* ================= THE ADVENTURES OF KITTY K — v2.5 "Big World" ================= */
+const VERSION="2.5";
 const CHANGELOG=[
+["v2.5","Big World: the map is now HUGE (open-world feel — each region is twice as wide, with more plants, critters and spirits to find); prettier ground with grass tufts, flowers & star sparkles; keyboard shortcuts shown on buttons (PC mode); Mobile/PC switch in Settings; right-side buttons tucked into a ☰ Mini Menu so the screen stays clean."],
 ["v2.4","Pocket Coins: earn shiny coins from gathering, brewing, taming, building, quests & battles — spend them in the new 🪙 Coin Shop. Coins are fully saved (auto-save keeps everything safe on refresh/close)."],
 ["v2.3","Paw-fect Team: Lv 5 super-powers for every critter pal; Team Bonus display in 🐾 Pals showing the total power each critter adds; cheaper Bolt with Moth power."],
 ["v2.2","Helping Paws: tooltips everywhere (hover OR long-press on phones); first-time cauldron brewing guide; new 🐾 Pals panel — critters level up when you catch duplicates; Auto-Battle makes combat hands-free."],
@@ -165,7 +176,7 @@ const CHANGELOG=[
 ["v2.0","Tap-Magick: tap objects to open them; original music & sounds; kid-friendly hints; Settings panel; hardened saves."],
 ["v1.0","Kitten Awakens: full world, brewing, garden, building, combat, evolution, friends, quests & boss."],
 ];
-const RW=1500;
+const RW=3000;
 const REGIONS=[
 {id:0,name:"Fernwhisper Woods",res:["moonleaf","glowcap"],col:"#2f6a43",tier:1,critters:["bunny"]},
 {id:1,name:"Moonroot Sanctuary",res:["moonleaf","nectar","moonseed"],col:"#3a5678",tier:0,critters:["bunny","fox"]},
@@ -476,14 +487,14 @@ start(){ if(this.on) return; this.on=true;
 let S;
 const SAVEKEY="kittyKSave_v2", OLDKEY="kittyKSave_v1";
 function defaultState(){ return {
-x:1500+RW/2, y:750+RW/2, lvl:1, xp:0, hp:70, mp:50, sp:0,
+x:RW*1.5, y:RW*1.5, lvl:1, xp:0, hp:70, mp:50, sp:0,
 inv:{moonleaf:3,glowcap:2,moonseed:3,charm:1,healbrew:1,nectar:1},
 form:null, skills:{dmg:0,hp:0,mp:0,heal:0}, affinity:{lunar:0,solar:0},
 discovered:[1], structures:[],
 plots:[{t:"empty",start:0},{t:"empty",start:0},{t:"empty",start:0},{t:"empty",start:0}],
 companions:[], claimed:{}, coins:0,
 tutorialStep:0, seenVersion:VERSION,
-cauldronSeen:false, autoBattle:true,
+cauldronSeen:false, autoBattle:true, deviceMode:"mobile",
 stats:{gathered:0,brewed:0,kills:0,harvested:0,tamed:0,built:0,bossKilled:false},
 };}
 function maxHP(){ return 70+(S.lvl-1)*4+S.skills.hp*12+(S.form==="lunar"?65:S.form==="solar"?100:0)+(S.structures.includes("ward")?25:0)+15*compLevel("bunny"); }
@@ -519,16 +530,16 @@ nodes=[];enemies=[];critters=[];
 for(const reg of REGIONS){
   const ox=(reg.id%3)*RW, oy=Math.floor(reg.id/3)*RW;
   const kinds=reg.id===1?["moonleaf","nectar","moonseed","wood"]:reg.res.concat(["wood"]);
-  for(let i=0;i<14;i++) nodes.push({id:"n"+reg.id+"_"+i,x:ox+rnd(90,RW-90),y:oy+rnd(90,RW-90),kind:kinds[i%kinds.length],region:reg.id,alive:true});
-  for(let i=0;i<5;i++) enemies.push({id:"e"+reg.id+"_"+i,x:ox+rnd(130,RW-130),y:oy+rnd(130,RW-130),name:reg.name+" spirit",tier:reg.tier,hp:18+reg.tier*12,mhp:18+reg.tier*12,alive:true,aggro:false});
-  for(let i=0;i<3;i++) critters.push({id:"c"+reg.id+"_"+i,x:ox+rnd(110,RW-110),y:oy+rnd(110,RW-110),type:reg.critters[i%reg.critters.length],alive:true});
+  for(let i=0;i<26;i++) nodes.push({id:"n"+reg.id+"_"+i,x:ox+rnd(90,RW-90),y:oy+rnd(90,RW-90),kind:kinds[i%kinds.length],region:reg.id,alive:true});
+  for(let i=0;i<8;i++) enemies.push({id:"e"+reg.id+"_"+i,x:ox+rnd(130,RW-130),y:oy+rnd(130,RW-130),name:reg.name+" spirit",tier:reg.tier,hp:18+reg.tier*12,mhp:18+reg.tier*12,alive:true,aggro:false});
+  for(let i=0;i<5;i++) critters.push({id:"c"+reg.id+"_"+i,x:ox+rnd(110,RW-110),y:oy+rnd(110,RW-110),type:reg.critters[i%reg.critters.length],alive:true});
 }
 enemies.push({id:"boss",x:8*RW+RW/2,y:2*RW+RW/2,name:"Void Guardian",tier:9,hp:400,mhp:400,alive:true,boss:true,aggro:false});
 for(const e of enemies){ e.hx=e.x; e.hy=e.y; }
 }
-const HEARTH={x:1500+RW/2-170,y:750+RW/2}, CAULDRON={x:1500+RW/2+150,y:750+RW/2-50};
-function plotPos(i){ return {x:1500+RW/2-60+(i%4)*75,y:750+RW/2+130+Math.floor(i/4)*65}; }
-function structPos(i){ return {x:1500+RW/2-210+i*140,y:750+RW/2-150}; }
+const HEARTH={x:RW*1.5-170,y:RW*1.5}, CAULDRON={x:RW*1.5+150,y:RW*1.5-50};
+function plotPos(i){ return {x:RW*1.5-60+(i%4)*75,y:RW*1.5+130+Math.floor(i/4)*65}; }
+function structPos(i){ return {x:RW*1.5-210+i*140,y:RW*1.5-150}; }
 /* ---------------- UI helpers ---------------- */
 const $=id=>document.getElementById(id);
 function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; $("toasts").appendChild(t); setTimeout(()=>t.remove(),3100); }
@@ -817,11 +828,15 @@ function renderSettings(){
 $("btnSfx").textContent=AudioSys.muted?"Off":"On";
 $("btnMusic").textContent=AudioSys.musicOn?"On":"Off";
 $("btnAuto").textContent=S.autoBattle?"On":"Off";
+$("btnMode").textContent=S.deviceMode==="pc"?"⌨️ PC":"📱 Mobile";
 $("changelogList").innerHTML=CHANGELOG.map(([v,d])=>"<div class=\"row\"><span><b>"+v+"</b><br><span class=\"small\">"+d+"</span></span></div>").join("");
 }
 $("btnSfx").onclick=()=>{ audioInit(); AudioSys.muted=!AudioSys.muted; if(!AudioSys.muted) sfx("click"); renderSettings(); };
 $("btnMusic").onclick=()=>{ audioInit(); AudioSys.musicOn=!AudioSys.musicOn; renderSettings(); };
 $("btnAuto").onclick=()=>{ S.autoBattle=!S.autoBattle; sfx("click"); toast(S.autoBattle?"⚔️ Auto-battle ON — Kitty swings all by herself!":"⚔️ Auto-battle off — press Claw 🗡️ to fight!"); renderSettings(); save(); };
+$("btnMode").onclick=()=>{ S.deviceMode=S.deviceMode==="pc"?"mobile":"pc"; sfx("click");
+  toast(S.deviceMode==="pc"?"⌨️ PC mode — keyboard shortcuts are shown on the buttons (WASD to walk, E do, Q claw, F bolt, H heal).":"📱 Mobile mode — big touch buttons, no keys. Tap ☰ MENU for all menus!");
+  applyMode(); renderSettings(); save(); };
 $("btnSaveNow").onclick=()=>{ save(); sfx("click"); toast("💾 Game saved!"); };
 $("btnNewGame").onclick=()=>{ if(confirm("Start a brand new adventure? Your current save will be erased.")){ S=defaultState(); save(); toast("🐾 A new adventure begins!"); setTimeout(showTutorial,400); } };
 /* ---------------- first-time tutorial ---------------- */
@@ -1078,7 +1093,7 @@ for(const e of enemies){
     let dmg=(4+e.tier*3)*(S.form==="solar"?0.7:1);
     if(tLv>=5) dmg*=0.65; else if(tLv>=3) dmg*=0.8;
     S.hp-=dmg; sfx("hurt"); spawnParticles(S.x,S.y,"#ff6a6a",5);
-    if(S.hp<=0){ S.hp=maxHP()/2; S.mp=maxMP()/2; S.x=1500+RW/2; S.y=750+RW/2; pending=null;
+    if(S.hp<=0){ S.hp=maxHP()/2; S.mp=maxMP()/2; S.x=RW*1.5; S.y=RW*1.5; pending=null;
      toast("💫 Kitty K curls up at home and wakes up feeling better. Everything you made is safe!"); } } }
   } else if(Math.hypot(e.x-e.hx,e.y-e.hy)>60){ const d2=Math.hypot(e.hx-e.x,e.hy-e.y)||1;
    e.x+=(e.hx-e.x)/d2*30*dt; e.y+=(e.hy-e.y)/d2*30*dt; }
@@ -1109,9 +1124,27 @@ for(const r of REGIONS){
   if(ox>w||ox+RW<0||oy>h||oy+RW<0) continue;
   const rg=ctx.createLinearGradient(ox,oy,ox,oy+RW); rg.addColorStop(0,r.col); rg.addColorStop(1,"#0d1420");
   ctx.fillStyle=rg; ctx.fillRect(ox,oy,RW,RW);
+  ctx.strokeStyle="#ffffff14"; ctx.lineWidth=1;
+  for(let gx=0;gx<=RW;gx+=300){ ctx.beginPath(); ctx.moveTo(ox+gx,oy); ctx.lineTo(ox+gx,oy+RW); ctx.stroke(); }
+  for(let gy=0;gy<=RW;gy+=300){ ctx.beginPath(); ctx.moveTo(ox,oy+gy); ctx.lineTo(ox+RW,oy+gy); ctx.stroke(); }
+  // decorations: grass tufts + flowers + sparkles, seeded per region so they never jump around
+  let seed=r.id*7919;
+  const prnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  for(let i=0;i<60;i++){ const gx=ox+prnd()*RW, gy=oy+prnd()*RW, kind=Math.floor(prnd()*3);
+    ctx.globalAlpha=.5;
+    if(kind===0){ // grass tuft
+      ctx.strokeStyle="#7cc97c"; ctx.lineWidth=2; ctx.beginPath();
+      ctx.moveTo(gx,gy); ctx.quadraticCurveTo(gx-3,gy-7,gx-5,gy-10);
+      ctx.moveTo(gx,gy); ctx.quadraticCurveTo(gx+3,gy-8,gx+5,gy-11); ctx.stroke(); }
+    else if(kind===1){ // tiny flower
+      const fc=["#ff9db8","#ffd97a","#c9b0ff","#8ab4ff"][Math.floor(prnd()*4)];
+      ctx.fillStyle=fc; ctx.beginPath();
+      for(let pt=0;pt<5;pt++){ const a=pt*Math.PI*2/5; ctx.moveTo(gx,gy); ctx.arc(gx+Math.cos(a)*3,gy+Math.sin(a)*3,2,0,7); }
+      ctx.fill(); }
+    else { // sparkly pebble
+      ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(gx,gy,1.6+prnd()*1.6,0,7); ctx.fill(); }
+    ctx.globalAlpha=1; }
   ctx.strokeStyle="#ffffff22"; ctx.lineWidth=1;
-  for(let gx=0;gx<=RW;gx+=150){ ctx.beginPath(); ctx.moveTo(ox+gx,oy); ctx.lineTo(ox+gx,oy+RW); ctx.stroke(); }
-  for(let gy=0;gy<=RW;gy+=150){ ctx.beginPath(); ctx.moveTo(ox,oy+gy); ctx.lineTo(ox+RW,oy+gy); ctx.stroke(); }
   ctx.strokeStyle="#ffd97a55"; ctx.lineWidth=3; ctx.strokeRect(ox,oy,RW,RW);
   ctx.fillStyle="#ffffffcc"; ctx.font="bold 18px sans-serif"; ctx.textAlign="center";
   ctx.strokeStyle="rgba(0,0,0,.5)"; ctx.lineWidth=3; ctx.strokeText(r.name,ox+RW/2,oy+34);
@@ -1200,15 +1233,19 @@ requestAnimationFrame(loop);
 /* ---------------- keep saves safe on refresh/close ---------------- */
 addEventListener("beforeunload",()=>{ try{ save(); }catch(e){} });
 document.addEventListener("visibilitychange",()=>{ if(document.hidden){ try{ save(); }catch(e){} } });
+/* ---------------- mini menu + mobile/PC mode ---------------- */
+$("menuToggle").onclick=()=>{ audioInit(); sfx("click"); $("uibtns").classList.toggle("open"); $("menuToggle").firstChild.textContent=$("uibtns").classList.contains("open")?"✕":"☰"; };
+function applyMode(){ document.body.classList.toggle("pcMode",S.deviceMode==="pc"); }
 /* ---------------- boot ---------------- */
 buildSprites();
 S=load();
+applyMode();
 spawnWorld();
 if(S.hp>maxHP()) S.hp=maxHP();
 AudioSys.musicOn=true;
 toast("🐾 Welcome to the Mystic Wilds, Kitty K! Tap anywhere to begin your adventure.");
 if(S.seenVersion!==VERSION){ setTimeout(()=>{
-  toast("🎉 NEW in v2.4: Pocket Coins! Earn 🪙 everywhere and spend them in the Coin Shop. Tap 🎉 Game for details");
+  toast("🎉 NEW in v2.5: BIG WORLD! Huge open map, ☰ Mini Menu & Mobile/PC modes. Tap 🎉 Game for details");
   $("btnNews").classList.add("pulse");
 },900); S.seenVersion=VERSION; save(); }
 if(S.tutorialStep<TUTSTEPS.length) setTimeout(showTutorial,700);
